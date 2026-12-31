@@ -2,7 +2,7 @@
 
 A premium, cinematic luxury travel portfolio built with Next.js App Router, strict TypeScript, Tailwind CSS and Motion (with PostgreSQL + Prisma reserved for later milestones). The design direction is documented in the [Design & Architecture Handoff](docs/Aurel-Voyages-Design-and-Architecture-Handoff.md), with change logs against the previously approved baseline (`docs/handoff-baseline.md`).
 
-> **Milestone status: M1 — Design and Content Foundation only; prepared for independent review, not approved for merging.**
+> **Milestone status: M1 — Design and Content Foundation only. The independent reviewer has approved the visual direction, canonical content foundation and all seven JPEG selections/source-license records; this correction candidate awaits final review and is not approved for merging.**
 > The homepage at `/` is a **static design and content preview**. Database, canonical routes (`/destinations`, `/journeys/[slug]`, `/planner`, `/concierge`), discovery filters, planner state, concierge API, CI workflows, Vercel configuration and production video playback are **not implemented**. Navigation uses real in-page anchors to explicit static preview sections; no M2 route is introduced.
 > Reviewer-only design specimens are separated at **`/design-foundation`** and are not part of the customer-facing homepage.
 
@@ -14,17 +14,17 @@ All destination descriptions, journey titles, summaries and the canonical journe
 
 - Deep teal / charcoal / ivory / champagne gold design tokens with calculated WCAG AA text pairings (`lib/tokens.ts`, `app/globals.css`).
 - Self-hosted Cormorant Garamond and Inter via `next/font/local`, with complete OFL 1.1 texts and original copyright notices in `src/fonts/`.
-- Original `AV | AUREL VOYAGES` monogram wordmark and responsive navigation. The mobile drawer uses native `<details>` for a no-JavaScript fallback, with keyboard focus containment, Escape restoration and anchor focus transfer when JS is available.
+- Original `AV | AUREL VOYAGES` monogram wordmark and responsive navigation. The mobile drawer uses native `<details>` for a no-JavaScript fallback, with keyboard focus containment, Escape/summary dismissal, anchor focus transfer, breakpoint-safe focus release and an unobstructed no-JS anchor fallback when JS is unavailable.
 - Shared UI components (`components/`) and six canonical journey / four destination content records. M1 destination cards are static rather than misleading links.
-- Cinematic art-directed hero (wide desktop + portrait mobile crops of one reviewed photograph), strengthened scrim, finite 4.8s camera drift, staggered noninteractive headline reveal, focus-safe Motion reveals and restrained card hover zoom. Reduced-motion and no-JS fallbacks keep content immediately readable. Independent source/license approval remains pending.
+- Cinematic art-directed hero (wide desktop + portrait mobile crops of one reviewed photograph), strengthened destination-card scrims, finite 4.8s camera drift, staggered noninteractive headline reveal, focus-safe Motion reveals and restrained card hover zoom. Reduced-motion and no-JS fallbacks keep content immediately readable. The independent reviewer completed visual/source-license review of all seven JPEGs; local derivative checks are not upstream-byte verification.
 - Honest static planner (M3) and concierge (M4) preview sections; journey detail and concierge CTAs do not point to unrelated design specimens.
-- Image provenance/attribution manifest (`docs/image-attributions.md`, `lib/image-manifest.ts`), font manifest (`lib/font-manifest.ts`) and footer **Image credits** disclosure. Implementation-agent verification is distinguished from pending independent approval.
+- Image provenance/attribution manifest (`docs/image-attributions.md`, `lib/image-manifest.ts`), font manifest (`lib/font-manifest.ts`) and footer **Image credits** disclosure. The reviewer’s completed JPEG approval is distinguished from implementation-agent local checks and the separate font-review status.
 - Design/motion specification (`docs/design-and-motion-spec.md`) and video sourcing, optimization and fallback policy (`docs/video-assets.md`).
 - Automated unit, visual, responsive, keyboard, reduced-motion and accessibility tests plus captured desktop/mobile evidence in `evidence/`, including a full mobile-page capture.
 
 ## Supported runtime and setup
 
-Tested with **Node.js v22.22.3 and npm 10.9.8**. The supported range is **Node.js >=20.19.0 <23**; `.nvmrc` selects Node 22 and `package.json` records the npm version. Use the lockfile for a clean, reproducible install:
+Tested with **Node.js v22.22.3 and npm 10.9.8**. The supported range is **Node.js >=22.12.0 <23**, matching Vitest 5.1.2’s Node 22.12 minimum; `.nvmrc` selects Node 22.12.0 and `package.json` records the npm version. Use the lockfile for a clean, reproducible install:
 
 ```bash
 npm ci
@@ -55,7 +55,7 @@ Playwright uses the standard browser installed by `npx playwright install chromi
 
 ## Image and font credits
 
-Six deployed photographs have candidate [Unsplash License](https://unsplash.com/license) source/license records; their independent source-page and license approval remains pending. Kyoto uses a verified CC BY-SA 4.0 source record with required attribution and share-alike terms. Full source URLs, creators, locations, review dates, modifications and review status are in [docs/image-attributions.md](docs/image-attributions.md) and surfaced in the footer:
+The independent reviewer completed visual/source-license review of all seven deployed JPEGs on 2026-12-31. Six photographs have reviewed [Unsplash License](https://unsplash.com/license) source/license records with voluntary credits. Kyoto has a reviewed CC BY-SA 4.0 source record with Basile Morin’s required attribution, change notice and share-alike terms. Full source URLs, creators, locations, review dates, modifications and review status are in [docs/image-attributions.md](docs/image-attributions.md) and surfaced in the footer. Local derivative checks do not claim byte-for-byte upstream download verification:
 
 - Sebastian Leonhardt (@icarium_imagery) — Amalfi hero (wide and portrait crops)
 - Khachik Simonian (@khachiksimonian) — Amalfi Coast / Positano at sunset
@@ -64,11 +64,11 @@ Six deployed photographs have candidate [Unsplash License](https://unsplash.com/
 - Luqman Hariz (@luqlife) — Hawa Mahal, Rajasthan
 - xandro Vandewalle (@xandrovandewalle) — Table Mountain, Cape Town
 
-The attached AI-generated concept mockups are **not deployed** as destination photography. Cormorant Garamond and Inter are distributed under SIL OFL 1.1; see `src/fonts/OFL-Cormorant-Garamond.txt` and `src/fonts/OFL-Inter.txt` for the complete applicable license and original notices. Independent attribution review remains pending.
+The attached AI-generated concept mockups are **not deployed** as destination photography. Cormorant Garamond and Inter are distributed under SIL OFL 1.1; see `src/fonts/OFL-Cormorant-Garamond.txt` and `src/fonts/OFL-Inter.txt` for the complete applicable license and original notices. The completed JPEG review is separate from the font records’ existing independent-review status.
 
 ## Known gaps / deferred to M2–M5
 
-- No hero video playback: no independently approved licensed video asset was available; the implementation-checked static poster is used as a design preview, independent approval of the six Unsplash candidates remains pending; Kyoto’s CC BY-SA record is documented, and the video limitation is described in `docs/video-assets.md`.
+- No hero video playback: no independently approved licensed video asset was available; the implementation-checked static poster is used as a design preview. The seven JPEGs have completed independent visual/source-license review, Kyoto’s CC BY-SA record is documented, and the separate video limitation is described in `docs/video-assets.md`.
 - No PostgreSQL/Prisma data layer, canonical public routes, discovery filters, interactive planner, concierge endpoint, SEO sitemap/robots, CI workflows or Vercel deployment configuration yet (authorized scope is M1 only).
 - Visual polish and motion behavior are verified in Chromium; WebKit/Firefox checks are part of the later release-testing milestone.
-- Independent design and attribution review is still required; this M1 package is not approved for merging.
+- Final correction-candidate review is still required; the completed M1 visual/content and seven-JPEG review is recorded above. This M1 package is not approved for merging.

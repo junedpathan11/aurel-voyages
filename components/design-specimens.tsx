@@ -14,7 +14,7 @@ const palette = [
 ] as const;
 
 const motionPlan = [
-  { number: "01", title: "Cinematic hero", detail: "One finite 4.8s camera drift, implementation-checked static poster fallback; independent asset approval and video deferred." },
+  { number: "01", title: "Cinematic hero", detail: "One finite 4.8s camera drift, implementation-checked static poster fallback; M1 JPEG review completed and production video deferred." },
   { number: "02", title: "Typography", detail: "Gentle staggered headline reveal with opacity and transform only." },
   { number: "03", title: "Scroll", detail: "Focus-safe editorial reveals; no hidden interactive descendants." },
   { number: "04", title: "Cards", detail: "Restrained image zoom on hover; smooth button and link transitions." },
@@ -37,8 +37,9 @@ export function DesignSpecimens() {
             </h2>
           </div>
           <p className="max-w-[46ch] text-[13px] leading-relaxed text-muted">
-            Prepared for independent review; not yet approved. This reviewer-only page is separate
-            from the customer-facing homepage. Link specimens return to the M1 preview collection.
+            M1 visual direction and JPEG review completed; this correction candidate is prepared for
+            final independent review. This reviewer-only page is separate from the customer-facing
+            homepage. Link specimens return to the M1 preview collection.
           </p>
         </div>
 

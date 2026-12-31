@@ -20,9 +20,10 @@ export function SiteFooter() {
           <div className="md:justify-self-end md:max-w-sm md:w-full">
             <p className="eyebrow text-champagne">Image credits</p>
             <p className="mt-4 text-[13px] leading-relaxed text-ivory/70">
-              Source and license records are shown below. Candidate records remain pending
-              independent review; verified CC records include their required credit and license
-              terms. Full source and modification records are in the attribution manifest.
+              Independent visual and source/license review was completed for all seven deployed
+              JPEGs on 2026-12-31. Kyoto retains its Basile Morin/CC BY-SA 4.0 credit, license link,
+              change notice and share-alike terms. Local derivative checks are not upstream byte
+              verification; full records are in the attribution manifest.
             </p>
             <details className="mt-4 border-t border-ivory/15 pt-4 text-[12px] leading-relaxed text-ivory/65">
               <summary className="cursor-pointer list-none uppercase tracking-[0.16em] text-champagne marker:hidden">
@@ -42,21 +43,20 @@ export function SiteFooter() {
                       {credit.represents}
                     </a>
                     <span className="block text-ivory/50">
-                      {credit.licenseStatus === "candidate-metadata-pending-independent-review" ? (
-                        `Candidate: ${credit.licenseName} · independent approval pending`
-                      ) : (
-                        <>
-                          <a
-                            href={credit.licenseUrl}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="underline decoration-ivory/30 underline-offset-2 hover:text-champagne"
-                          >
-                            {credit.licenseName}
-                          </a>
-                          {` · ${credit.requiredAttribution}`}
-                        </>
-                      )}
+                      <a
+                        href={credit.licenseUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="underline decoration-ivory/30 underline-offset-2 hover:text-champagne"
+                      >
+                        {credit.licenseName}
+                      </a>
+                      {` · ${credit.requiredAttribution}`}
+                      {credit.approvalStatus === "independent-review-approved" ? (
+                        <span className="block">
+                          Independent visual/source-license review approved · 2026-12-31
+                        </span>
+                      ) : null}
                     </span>
                   </li>
                 ))}

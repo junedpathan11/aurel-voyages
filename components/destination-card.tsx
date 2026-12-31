@@ -30,7 +30,7 @@ export function DestinationCard({
         className="destination-photo object-cover"
       />
       <div
-        className="absolute inset-0 bg-gradient-to-t from-midnight/90 via-midnight/20 to-transparent"
+        className="destination-scrim absolute inset-0 bg-gradient-to-t from-midnight/90 via-midnight/85 to-transparent"
         aria-hidden="true"
       />
       <div className="absolute inset-x-0 bottom-0 p-6 text-ivory md:p-8">

@@ -1,6 +1,6 @@
 # Aurel Voyages — Design and Motion Specification (M1)
 
-**Status:** M1 correction revision, prepared for independent review; **not approved for merging**.
+**Status:** M1 correction candidate; the M1 visual direction and seven-JPEG review are complete, with final correction review pending; **not approved for merging**.
 **Normative companion:** `docs/Aurel-Voyages-Design-and-Architecture-Handoff.md` (Revision 3), with changes against the previously approved baseline in `docs/handoff-baseline.md`.
 **Token source of truth:** `lib/tokens.ts` and `app/globals.css` (`@theme`).
 
@@ -66,7 +66,7 @@ The homepage does not contain the design-specimen section. The reviewer route is
 
 Motion is implemented with **Motion (`motion/react`) and CSS only**. Easing: `cubic-bezier(0.22, 1, 0.36, 1)`. No GSAP, Lenis, video playback or additional animation dependency is introduced.
 
-1. **Cinematic hero** — `heroDrift` runs **once for 4800ms**, scaling 1.02→1.045 and translating -0.6%/-0.3%; it is not infinite. The implementation-checked static poster remains present (`getImageProps` art-directed `<picture>`); independent source/license approval is pending. Optional 8–12s seamless muted video is specified but **not implemented in M1** (`docs/video-assets.md`).
+1. **Cinematic hero** — `heroDrift` runs **once for 4800ms**, scaling 1.02→1.045 and translating -0.6%/-0.3%; it is not infinite. The implementation-checked static poster remains present (`getImageProps` art-directed `<picture>`); its JPEG has completed independent visual/source-license review. Optional 8–12s seamless muted video is specified but **not implemented in M1** (`docs/video-assets.md`).
 2. **Typography** — `.hero-line` staggered noninteractive headline reveal: 900ms opacity 0→1 and translateY 22px→0, 115ms line stagger, 160ms initial delay.
 3. **Scroll interactions** — `Reveal` uses `whileInView` (`once`, 8% threshold), 650ms and a 20px rise. Opacity remains 1 throughout, so links and other focusable descendants are never hidden while waiting for reveal. Editorial section transitions use ivory/midnight bands and hairline rules rather than hidden content.
 4. **Navigation and cards** — menu entrance is a 220ms transform-only reveal; UI color transitions are 200ms; card image zoom is at most 1.045 over 600ms. The mobile drawer is a native disclosure without JS and a focus-trapped dialog with JS; it is fixed below the 64px header to the viewport bottom with internal scrolling.

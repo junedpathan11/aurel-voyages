@@ -41,18 +41,46 @@ export function SiteHeader({
   const closeMenu = useCallback((restoreFocus = true) => {
     if (detailsRef.current) detailsRef.current.open = false;
     setMenuOpen(false);
-    if (restoreFocus) summaryRef.current?.focus({ preventScroll: true });
+    // A summary hidden by the desktop breakpoint cannot receive focus.
+    if (restoreFocus && summaryRef.current?.getClientRects().length) {
+      summaryRef.current.focus({ preventScroll: true });
+    }
   }, []);
 
-  // The native details element is the no-JS fallback. With JavaScript, move
-  // focus into the drawer and keep Tab/Shift+Tab inside the toggle + drawer.
+  // The native details element is the disclosure fallback. With JavaScript,
+  // trap focus only while the mobile drawer is actually visible.
   useEffect(() => {
     if (!menuOpen) return;
+
+    const desktopQuery = window.matchMedia("(min-width: 768px)");
+    const mobileQuery = window.matchMedia("(max-width: 767px)");
+    const focusDesktopNavigation = () => {
+      const header = detailsRef.current?.closest("header");
+      const desktopLink = header?.querySelector<HTMLElement>('nav[aria-label="Primary"] a[href]');
+      (desktopLink ?? header?.querySelector<HTMLElement>("a[href]"))?.focus({
+        preventScroll: true,
+      });
+    };
+    const handleBreakpoint = () => {
+      if (!desktopQuery.matches) return;
+      closeMenu(false);
+      // The mobile summary is hidden at this breakpoint; move focus to a
+      // visible desktop control instead of attempting to restore to it.
+      focusDesktopNavigation();
+    };
+
+    if (desktopQuery.matches) {
+      handleBreakpoint();
+      return;
+    }
 
     const firstLink = panelRef.current?.querySelector<HTMLElement>("a[href]");
     firstLink?.focus({ preventScroll: true });
 
     const onKeyDown = (event: KeyboardEvent) => {
+      // The breakpoint listener removes the drawer; this guard also prevents
+      // a queued key event from being trapped during the transition.
+      if (!mobileQuery.matches) return;
       if (event.key === "Escape") {
         event.preventDefault();
         closeMenu();
@@ -65,7 +93,10 @@ export function SiteHeader({
         ...Array.from(
           panelRef.current?.querySelectorAll<HTMLElement>(menuFocusableSelector) ?? [],
         ),
-      ].filter((element): element is HTMLElement => element !== null);
+      ].filter(
+        (element): element is HTMLElement =>
+          element !== null && element.getClientRects().length > 0,
+      );
 
       if (focusable.length === 0) return;
       const first = focusable[0]!;
@@ -84,8 +115,12 @@ export function SiteHeader({
       }
     };
 
+    desktopQuery.addEventListener("change", handleBreakpoint);
     document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
+    return () => {
+      desktopQuery.removeEventListener("change", handleBreakpoint);
+      document.removeEventListener("keydown", onKeyDown);
+    };
   }, [closeMenu, menuOpen]);
 
   const handleNavClick = (link: NavLink) => {
@@ -133,12 +168,16 @@ export function SiteHeader({
         <details
           ref={detailsRef}
           className="md:hidden"
-          onToggle={() => setMenuOpen(detailsRef.current?.open ?? false)}
+          onToggle={(event) => {
+            const details = event.currentTarget as HTMLDetailsElement;
+            setMenuOpen(details.open && details.getClientRects().length > 0);
+          }}
         >
           <summary
             ref={summaryRef}
             aria-label="Navigation menu"
             aria-controls={menuId}
+            aria-expanded={menuOpen || undefined}
             className="inline-flex h-11 w-11 cursor-pointer list-none items-center justify-center text-current focus-visible:outline-2 focus-visible:outline-offset-2 [&::-webkit-details-marker]:hidden"
           >
             <span className="flex h-4 w-7 flex-col justify-between" aria-hidden="true">
@@ -159,8 +198,9 @@ export function SiteHeader({
           <div
             ref={panelRef}
             id={menuId}
-            role="dialog"
-            aria-label="Mobile navigation"
+            data-mobile-menu
+            role={menuOpen ? "dialog" : undefined}
+            aria-label={menuOpen ? "Mobile navigation" : undefined}
             aria-modal={menuOpen ? true : undefined}
             className="menu-panel on-dark fixed inset-x-0 bottom-0 top-16 h-auto overflow-y-auto overscroll-contain border-t border-champagne/20 bg-midnight px-5 pb-10 pt-8 text-ivory shadow-2xl md:hidden"
           >

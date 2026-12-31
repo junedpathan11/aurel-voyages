@@ -42,7 +42,17 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     <html lang="en" className={`${cormorant.variable} ${inter.variable}`}>
       <body className="min-h-screen antialiased">
         <noscript>
-          <style>{`.reveal-item, .hero-line, .hero-fade, .menu-panel { opacity: 1 !important; transform: none !important; animation: none !important; }`}</style>
+          <style>{`
+            .reveal-item, .hero-line, .hero-fade, .menu-panel {
+              opacity: 1 !important; transform: none !important; animation: none !important;
+            }
+            /* A native details disclosure remains open after an in-page anchor
+               click. While the fragment target has focus, hide only the fallback
+               drawer; focusing the summary again makes the disclosure usable. */
+            body:has(main section:target:focus) .menu-panel {
+              display: none !important;
+            }
+          `}</style>
         </noscript>
         {children}
         <SiteFooter />

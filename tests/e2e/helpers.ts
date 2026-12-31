@@ -114,4 +114,4 @@ export async function settleForEvidence(page: Page) {
 }
 
 export const mobileMenuSummary = 'summary[aria-label="Navigation menu"]';
-export const mobileMenuPanel = '[role="dialog"][aria-label="Mobile navigation"]';
+export const mobileMenuPanel = "[data-mobile-menu]";

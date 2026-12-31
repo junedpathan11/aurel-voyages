@@ -2,10 +2,11 @@
  * Deployed image licensing and attribution records.
  * Mirror of docs/image-attributions.md; unit tests verify coverage of public/images.
  *
- * Candidate source/license metadata and local-derivative checks are recorded separately
- * from independent approval. Direct source-page retrieval was unavailable; these records
- * do not prove the original URLs, watermark freedom, or license permission. Every asset
- * remains pending final independent review; the six Unsplash candidates also lack source-page/license clearance.
+ * The independent reviewer completed the visual and source/license review of all
+ * seven deployed JPEGs on 2026-12-31, including the Basile Morin Wikimedia
+ * Commons Kyoto photograph. Implementation-agent metadata and local-derivative
+ * checks are recorded separately; they are not byte-for-byte upstream download
+ * verification.
  */
 
 export interface ImageCredit {
@@ -20,14 +21,14 @@ export interface ImageCredit {
   licenseUrl: string;
   licenseReviewedAt: string;
   licenseStatus:
-    | "candidate-metadata-pending-independent-review"
+    | "unsplash-license-source-review-approved"
     | "cc-by-sa-4.0-source-record-verified";
   requiredAttribution: string;
   modifications: string;
   modificationPermitted: boolean | null;
   verificationMethod?: string;
   status: "implementation-verified";
-  approvalStatus: "pending-independent-review";
+  approvalStatus: "independent-review-approved";
   reviewer: string;
 }
 
@@ -35,14 +36,14 @@ const unsplashLicense = {
   licenseName: "Unsplash License (free)",
   licenseUrl: "https://unsplash.com/license",
   licenseReviewedAt: "2026-12-31",
-  licenseStatus: "candidate-metadata-pending-independent-review" as const,
-  requiredAttribution: "Pending independent source/license review; voluntary credit provided.",
-  modificationPermitted: null,
+  licenseStatus: "unsplash-license-source-review-approved" as const,
+  requiredAttribution: "Voluntary credit provided; independent source/license review approved.",
+  modificationPermitted: true,
   status: "implementation-verified" as const,
-  approvalStatus: "pending-independent-review" as const,
-  reviewer: "Implementation agent, 2026-12-31; independent approval pending",
+  approvalStatus: "independent-review-approved" as const,
+  reviewer: "Independent reviewer, 2026-12-31; visual/source-license review completed",
   verificationMethod:
-    "Implementation agent checked available external Unsplash source metadata/search results and the local derivative on 2026-12-31. Direct Unsplash source-page retrieval was unavailable; independent source/license approval remains pending.",
+    "Independent reviewer completed the visual and source/license review of this JPEG on 2026-12-31. Implementation-agent records cover available metadata and local derivatives only; no byte-for-byte upstream download verification is claimed.",
 };
 
 export const imageCredits: readonly ImageCredit[] = [
@@ -56,7 +57,7 @@ export const imageCredits: readonly ImageCredit[] = [
     creatorHandle: "@icarium_imagery",
     modifications: "Resized from 3000×2004 to 2000×1336, re-encoded JPEG quality 82 (mozjpeg); no content alteration.",
     verificationMethod:
-      "Implementation agent reproduced this wide derivative byte-for-byte from the reviewed local Positano source candidate and checked external source metadata for Sebastian Leonhardt and the free-license label. Direct source-page retrieval was unavailable; independent approval remains pending.",
+      "Implementation agent reproduced this wide derivative byte-for-byte from the recorded local Positano source candidate; this verifies local derivative lineage only, not upstream bytes. The independent reviewer completed the visual and source/license review on 2026-12-31.",
   },
   {
     ...unsplashLicense,
@@ -68,7 +69,7 @@ export const imageCredits: readonly ImageCredit[] = [
     creatorHandle: "@icarium_imagery",
     modifications: "Cropped from 3000×2004 at x=900 (1200×2004), resized to 1000×1670, JPEG quality 82 (mozjpeg).",
     verificationMethod:
-      "The earlier flagged portrait was replaced. Implementation agent reproduced this centered portrait derivative byte-for-byte from the local Positano source candidate used for the wide hero and checked external source metadata for Sebastian Leonhardt and the free-license label. Direct source-page retrieval was unavailable; independent approval remains pending.",
+      "The earlier flagged portrait was replaced. Implementation agent reproduced this centered portrait byte-for-byte from the recorded local Positano source candidate used for the wide hero; this verifies local derivative lineage only, not upstream bytes. The independent reviewer completed the visual and source/license review on 2026-12-31.",
   },
   {
     ...unsplashLicense,
@@ -99,7 +100,7 @@ export const imageCredits: readonly ImageCredit[] = [
     modifications:
       "Repository derivative cropped/resized/converted to a 1200×1200 WebP; Aurel resized to 1000×1000 and re-encoded JPEG quality 82 (mozjpeg). No additional content alteration.",
     verificationMethod:
-      "Source and license record checked on 2026-12-31 from the Wikimedia Commons metadata extract and the GitHub repository README (commit 0a3e8eb0d1ef35618312e16c7dd7b9c1f282760b), which explicitly names Basile Morin and CC BY-SA 4.0. The local WebP derivative SHA-256 is cf0f8bfc30cdf121c1414240a9a7025518aed6ba50bb96668ea9979f6b7552ef. Direct source-page retrieval was unavailable in the sandbox; independent final review remains pending.",
+      "Independent reviewer visually matched the committed JPEG to Basile Morin’s Wikimedia Commons photograph and completed source/license review on 2026-12-31. The source record was checked from the Wikimedia metadata extract and GitHub repository README at commit 0a3e8eb0d1ef35618312e16c7dd7b9c1f282760b; the recorded local WebP derivative SHA-256 is cf0f8bfc30cdf121c1414240a9a7025518aed6ba50bb96668ea9979f6b7552ef. These checks are not byte-for-byte upstream download verification.",
   },
   {
     ...unsplashLicense,
