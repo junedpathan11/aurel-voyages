@@ -42,7 +42,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     <html lang="en" className={`${cormorant.variable} ${inter.variable}`}>
       <body className="min-h-screen antialiased">
         <noscript>
-          <style>{`.reveal-item, .hero-line, .hero-fade { opacity: 1 !important; transform: none !important; }`}</style>
+          <style>{`.reveal-item, .hero-line, .hero-fade, .menu-panel { opacity: 1 !important; transform: none !important; animation: none !important; }`}</style>
         </noscript>
         {children}
         <SiteFooter />

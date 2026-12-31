@@ -20,17 +20,9 @@ export function SiteFooter() {
           <div className="md:justify-self-end md:max-w-sm md:w-full">
             <p className="eyebrow text-champagne">Image credits</p>
             <p className="mt-4 text-[13px] leading-relaxed text-ivory/70">
-              Photography is licensed under the{" "}
-              <a
-                href="https://unsplash.com/license"
-                target="_blank"
-                rel="noreferrer"
-                className="underline decoration-champagne/60 underline-offset-4 hover:text-champagne"
-              >
-                Unsplash License
-              </a>
-              . Credit is provided voluntarily; full source and modification records are in the
-              attribution manifest.
+              Source and license records are shown below. Candidate records remain pending
+              independent review; verified CC records include their required credit and license
+              terms. Full source and modification records are in the attribution manifest.
             </p>
             <details className="mt-4 border-t border-ivory/15 pt-4 text-[12px] leading-relaxed text-ivory/65">
               <summary className="cursor-pointer list-none uppercase tracking-[0.16em] text-champagne marker:hidden">
@@ -49,7 +41,23 @@ export function SiteFooter() {
                     >
                       {credit.represents}
                     </a>
-                    <span className="block text-ivory/50">{credit.licenseName}</span>
+                    <span className="block text-ivory/50">
+                      {credit.licenseStatus === "candidate-metadata-pending-independent-review" ? (
+                        `Candidate: ${credit.licenseName} · independent approval pending`
+                      ) : (
+                        <>
+                          <a
+                            href={credit.licenseUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="underline decoration-ivory/30 underline-offset-2 hover:text-champagne"
+                          >
+                            {credit.licenseName}
+                          </a>
+                          {` · ${credit.requiredAttribution}`}
+                        </>
+                      )}
+                    </span>
                   </li>
                 ))}
               </ul>

@@ -1,30 +1,41 @@
 # Aurel Voyages — Design System & Architecture Handoff
 
-**Status:** Revision 2 — Cinematic design direction, prepared for independent review alongside the M1 implementation. Only **M1 (Design and Content Foundation)** is implemented; M2–M5 and production video playback are deferred.
+**Status:** Revision 3 — independent-review corrections, prepared for another M1 review; **not approved for merging**. Only **M1 (Design and Content Foundation)** is implemented; M2–M5 and production video playback are deferred.
 
-**Revision scope:** This revision updates the visual identity, color and typography tokens, wordmark, homepage composition, motion direction, and image/video asset policy to match the new premium desktop and mobile concepts. Canonical content, deterministic planner rules, discovery rules, rate-limit policy, MVP inclusion/exclusion, and the M2–M5 acceptance criteria are unchanged. See **Revision 2 change log** below for the exact differences from the previously approved handoff (`docs/handoff-baseline.md`).
+**Revision scope:** Revision 2 updated the visual identity, color and typography tokens, wordmark, homepage composition, motion direction, and image/video asset policy to match the new premium desktop and mobile concepts. Revision 3 corrects motion accessibility, mobile keyboard/no-JS navigation, static preview interactions, responsive imagery, provenance records and verification coverage. Canonical content, deterministic planner rules, discovery rules, rate-limit policy, MVP inclusion/exclusion, and the M2–M5 acceptance criteria are unchanged. See the **aggregate change log** and **Revision 3 correction log** below for exact differences from the previously approved handoff (`docs/handoff-baseline.md`).
 
 **Visual references:** `Aurel-Desktop.png`, `Aurel-Mobile.png` and `Aurel Voyages cinematic travel storyboard.png` are AI-generated concept references for composition and mood only — they are **not** deployed as destination photography. The inspiration sites (`phoenix-towers.vercel.app`, `signaturebyaspire.in`) inform cinematic presentation quality; the Aurel identity below is original. Where a concept or external reference conflicts with this document, this document is the source of truth.
 
-## Revision 2 change log — changes from the previously approved handoff
+## Change log against the previously approved handoff (Revisions 2–3)
 
 | # | Section | Previously approved | Revised | Reason / impact |
 |---|---|---|---|---|
 | 1 | §1 Brand direction | Editorial travel journal; deep charcoal/ivory with subtle gold accents | Cinematic private-journey atelier; deep teal, charcoal, ivory and champagne gold; oversized editorial serif and full-bleed photography | Visual direction elevation requested by the owner; no feature-scope change. |
 | 2 | §1 Color tokens | `ivory #F3EFE6`, `surface #E9E2D6`, `charcoal #20211F`, `muted #55554F`, `gold #A58A5B`, `gold-text #6B5530`, `error #8A3B32` | Adds `midnight #0B222B` and `deepTeal #102F3A`; `champagne #C8AE7D` replaces decorative gold on dark; `ivory #F6F2EA`, `sand #EAE3D6`, `charcoal #1C201F`, `muted #5B5A54`, `gold-text #7A6238`, `error #8A3B32` | Deeper teal hero palette with verified contrast: champagne on midnight 7.67:1, champagne on ivory 1.92:1 (decorative only), gold-text on ivory 5.18:1. |
-| 3 | §1 Typography | Display 72/76 desktop, 44/48 mobile; H1 56/60; H2 32/36 | Display 88px / 0.94 desktop, 46px / 0.98 mobile; H1 64, H2 44, H3 26; italic serif emphasis for editorial phrases. Self-hosted via `next/font/local` from `@fontsource` packages | Matches oversized concept typography; still no runtime font CDN. |
+| 3 | §1 Typography | Display 72/76 desktop, 44/48 mobile; H1 56/60; H2 32/36 | Display 88px / 1.02 desktop, 46px / 1.08 mobile; H1 64, H2 44, H3 26; italic serif emphasis for editorial phrases. Self-hosted via `next/font/local` from `@fontsource` packages | Matches oversized concept typography while keeping ascenders and descenders readable; still no runtime font CDN. |
 | 4 | §1 & §4 Wordmark | Single-line uppercase serif `AUREL VOYAGES`, currentColor | Original `AV` hairline monogram + vertical rule + single-line tracked `AUREL VOYAGES` (currentColor), accessible name "Aurel Voyages — home" | Matches the refined monogram lockup in the concepts; one lockup across all surfaces. |
 | 5 | §1 Navigation | Same three links; inverse treatment over photography; mobile menu button with same three links | Unchanged three links and inverse treatment; mobile menu specified as a midnight editorial drawer with large serif links, Escape-to-close and focus return | Interaction detail added; no new destinations or account/search controls. |
 | 6 | §1 Buttons | Primary, Inverse, Secondary, Text link | Adds Champagne accent button (charcoal text, 7.69:1) and italic serif underlined concierge text link; 4px radius and 48/52px min heights unchanged | Matches concept CTA styling without breaking contrast rules. |
-| 7 | §4 Final homepage specification | 80px header, ~720px hero, featured-journey strip only | Full-screen cinematic Amalfi hero with art-directed wide/portrait crops of one licensed asset, tested scrim, `01 / 04 — Amalfi Coast, Italy` caption and four static editorial rules; asymmetric **The journey collection** section with four destinations; canonical featured journey strip; hero copy and CTAs unchanged | Brings homepage in line with desktop/mobile concepts. Caption rules are decorative, not an autoplay carousel. |
-| 8 | New §1.6 Motion direction | Restrained opacity/transform transitions 150–250ms; reduced motion honored | Adds the six planned interactions: optional 8–12s seamless hero video loop (deferred), camera drift, staggered typography, scroll reveals/parallax, card zoom, journey detail storytelling/gallery, planner reorder/accordion/summary. Motion + CSS only | Documents owner's motion direction; M1 implements CSS headline stagger, hero drift, scroll reveals and card hover; no video playback or M2–M5 interactions yet. |
-| 9 | New §9.2 Video assets | Not specified | Documents approved-source video licensing, optimization (muted, no audio, loop, poster fallback, reduced-motion, ≤6MB target) and the M1 limitation: no approved video available, static licensed poster used | Honest asset policy; production video deferred. |
-| 10 | §9 Asset approval | Eight concept mockups are AI-generated and not approved for deployment; no production imagery approved yet | That restriction on mockups is retained; M1 deploys seven real, commercially licensed free Unsplash License photographs recorded in `docs/image-attributions.md`, plus the footer Image credits disclosure | Replaces concept mockups with verified licensed photography. |
+| 7 | §4 Final homepage specification | 80px header, ~720px hero, featured-journey strip only | Full-viewport cinematic Amalfi hero with art-directed wide/portrait crops of one reviewed asset (independent approval pending), tested scrim, a decorative `Amalfi Coast, Italy` caption and one gold rule; asymmetric **The journey collection** section with four destinations; one static canonical journey preview; honest planner/concierge sections | Brings the homepage in line with the concepts while removing slide affordances, repeated copy and misleading links. |
+| 8 | New §1.6 Motion direction | Restrained opacity/transform transitions 150–250ms; reduced motion honored | Adds the six planned interactions: optional 8–12s seamless hero video loop (deferred), one finite 4.8s camera drift, staggered typography, focus-safe scroll reveals, card zoom, journey detail storytelling/gallery, planner reorder/accordion/summary. Motion + CSS only | Documents owner's motion direction; M1 implements finite CSS drift, headline stagger, focus-safe reveals and card hover; no video playback or M2–M5 interactions yet. |
+| 9 | New §9.2 Video assets | Not specified | Documents approved-source video licensing, optimization (muted, no audio, loop, poster fallback, reduced-motion, ≤6MB target) and the M1 limitation: no independently approved video is available, so the implementation-checked static poster is used | Honest asset policy; production video remains deferred pending independent asset approval. |
+| 10 | §9 Asset approval | Eight concept mockups are AI-generated and not approved for deployment; no production imagery approved yet | That restriction on mockups is retained; M1 deploys seven local real-photograph assets: six candidate Unsplash records and one verified CC BY-SA 4.0 Kyoto source record, with records in `docs/image-attributions.md` and a footer Image credits disclosure | Replaces concept mockups with reviewed derivatives; the six candidate source/license reviews and final independent approval remain pending, while Kyoto’s attribution/share-alike notice is explicit. |
 | 11 | §7 M1 acceptance | Tokens, wordmark, navigation, buttons, seed content, image manifest | Adds typography, shared UI components, canonical content module, design/motion specs, automated unit/visual/accessibility tests, and desktop/mobile visual evidence at 1440×1000 and 390×844 | Reflects the authorized M1 deliverables under the new direction. |
 | 12 | §5 Scope note | M1–M5 roadmap with M1 not yet implemented | Explicitly states that the current implementation authorization covers M1 only; M2–M5 and production video playback are not implemented | Prevents ambiguity during independent review. |
 
-**Baseline for independent diff:** `docs/handoff-baseline.md` is the unmodified previously approved handoff.
+**Baseline for independent diff:** `docs/handoff-baseline.md` is the unmodified previously approved handoff. The table above records the final aggregate differences from that baseline.
 
+## Revision 3 correction log
+
+| # | Finding | Correction in this revision |
+|---|---|---|
+| 1 | Hero and drawer clipping at the viewport edge; mobile typography collision | The hero uses the full small-viewport height with a `100vh` fallback, image drift is clipped inside the picture frame, and the mobile drawer is fixed from below the 64px header to the viewport bottom. The overlaid header no longer leaves an ivory strip; portrait crop and display line heights (1.08 mobile / 1.02 desktop) were also corrected. A bottom-edge hit-test and refreshed screenshot guard the behavior. |
+| 2 | Infinite 18s hero drift and hidden reveal states | Hero drift is one finite 4.8s move; CTA/menu content stays opaque, scroll reveals are transform-only, and reduced motion disables all nonessential animation/transition. |
+| 3 | Mobile keyboard and no-JS navigation gaps | Native `<details>` disclosure provides no-JS navigation; JS adds first-link focus, Tab/Shift+Tab containment, Escape focus restoration and anchor focus transfer. Axe runs with the drawer open and closed. |
+| 4 | Misleading preview links and mixed reviewer content | Destination cards are static, journey/concierge CTAs no longer target specimens, planner/concierge have honest static sections, and specimens live at `/design-foundation`. “Four destinations” replaces “Four regions”; slide indicators and repeated copy are removed. |
+| 5 | `getImageProps()` and image verification | Intrinsic wide/portrait dimensions, eager/high-priority selected image, one-request browser assertions, `currentSrc`/load checks, and actual viewport-bound checks are implemented. |
+| 6 | Kyoto provenance and font licenses | Kyoto is replaced with the Yasaka Pagoda derivative by Basile Morin, with a verified CC BY-SA 4.0 source record, required credit, change notice and share-alike terms. The six remaining Unsplash candidates stay pending independent source/license review. Complete OFL texts and original copyright notices are included for both fonts. |
+| 7 | Verification and delivery evidence | Lockfile install, Node support, unit/browser/development/production checks, axe accessibility coverage, full mobile capture and `docs/verification.md` are added. No discretionary CI run or merge is performed. |
 
 ## 1. Final design system
 
@@ -58,7 +69,7 @@ Aurel Voyages should feel like a cinematic private-journey atelier: full-bleed d
 
 | Role | Desktop reference | Mobile reference | Treatment |
 |---|---:|---:|---|
-| Display (hero) | 88px / 0.94 line height | 46px / 0.98 | Serif, slight negative tracking |
+| Display (hero) | 88px / 1.02 line height | 46px / 1.08 | Serif, slight negative tracking; ascenders/descenders separated |
 | H1 | 64px / 1.04 | 38px / 1.08 | Serif |
 | H2 | 44px / 1.08 | 32px / 1.12 | Serif |
 | H3 | 26px / 1.2 | 22px / 1.25 | Serif |
@@ -90,8 +101,8 @@ Use one semantic H1 per page. Headings must follow document structure, not merel
 
 - Use one lockup everywhere: original **AV** hairline monogram, vertical hairline rule and single-line uppercase tracked **AUREL VOYAGES** wordmark, currentColor.
 - Desktop navigation: **Destinations**, **Planner**, **Concierge** (12px uppercase tracked, champagne underline for active state).
-- Mobile navigation: the same wordmark, a 44×44 menu button and a midnight editorial drawer containing the same three destinations as large serif links. Escape closes the menu and returns focus to the toggle.
-- The wordmark links to `/`. Remove Journal, Stories, Inspiration, Private Travel, My trips, global account/search controls, sign-in, and all AI actions.
+- Mobile navigation: the same wordmark, a 44×44 native `<details>` disclosure and a midnight editorial drawer containing the same three destinations as large serif links. Without JavaScript the disclosure still opens and closes. With JavaScript, opening focuses the first link, Tab/Shift+Tab stay within the toggle and drawer, Escape closes and restores the toggle, and anchor selection transfers focus to the target section. The drawer is fixed from below the 64px header to the viewport bottom and scrolls internally.
+- The default light header uses the gold-text focus outline; inverse/dark surfaces use ivory. The wordmark links to `/`. Remove Journal, Stories, Inspiration, Private Travel, My trips, global account/search controls, sign-in, and all AI actions.
 - On photography, use the inverse navigation treatment with the tested deep-teal scrim.
 
 #### Buttons and links
@@ -114,20 +125,20 @@ Buttons and inputs have a 4px radius, 48px minimum desktop height, and 52px mini
 - Galleries are keyboard accessible, have labelled controls, and never autoplay.
 - Desktop planner: day timeline on the left and summary on the right.
 - Mobile planner: single-column accordion cards with a sticky summary and concierge action.
-- Motion is limited to restrained opacity/transform transitions of roughly 150–250ms for UI and ~900ms for editorial reveals. Honor `prefers-reduced-motion: reduce`; remove nonessential movement and keep all content in its final, readable state.
+- Motion is limited to restrained opacity/transform transitions of roughly 150–250ms for UI and ~900ms for editorial reveals. Interactive CTAs and menu content remain opaque; scroll reveals use transform only so focusable descendants are never hidden. Honor `prefers-reduced-motion: reduce`; remove nonessential movement and keep all content in its final, readable state.
 
 ### 1.6 Motion direction
 
 Motion uses **Motion (`motion/react`) and CSS only**; GSAP and other animation libraries are excluded. Six planned interactions define the experience:
 
-1. **Cinematic hero** — Optional seamless 8–12 second background video loop (production phase only), subtle cinematic camera drift, optimized static poster fallback, no autoplay audio.
+1. **Cinematic hero** — Optional seamless 8–12 second background video loop (production phase only), one finite 4.8-second cinematic camera drift, optimized static poster fallback, no autoplay audio.
 2. **Typography** — Gentle staggered headline reveal using restrained opacity and transform (~900ms per line, 115ms stagger).
 3. **Scroll interactions** — Elegant destination image reveals and subtle parallax where appropriate, with editorial transitions between sections.
 4. **Cards** — Subtle image zoom on hover and smooth link/button transitions.
 5. **Journey details** — Day-by-day editorial storytelling and smooth, keyboard-accessible gallery transitions (M2).
 6. **Planner** — Smooth stop reordering, accordion transitions and animated summary updates (M3).
 
-**M1 implementation state:** items 2, 3 (image reveals), 4 and the static-poster hero drift are implemented; item 1's video playback and items 5–6 are designed and specified but not implemented at M1. Reduced-motion and mobile performance rules apply throughout: nonessential animation is disabled, all copy and CTAs remain usable immediately, and no-JS CSS ensures content is visible.
+**M1 implementation state:** items 2, 3 (focus-safe image reveals), 4 and the finite static-poster hero drift are implemented; item 1's video playback and items 5–6 are designed and specified but not implemented at M1. Reduced-motion and mobile performance rules apply throughout: nonessential animation and transitions are disabled, all copy and CTAs remain usable immediately, native no-JS navigation remains available, and no focusable content is hidden by a reveal.
 
 ## 2. Canonical content and data rules
 
@@ -205,7 +216,7 @@ The eight existing mockups cover the four primary screen types below. The follow
 
 | Screen | Desktop specification | Mobile specification | Required behavior |
 |---|---|---|---|
-| **Home `/`** | See the final homepage specification below: cinematic hero, canonical featured journey, and consistent navigation/CTAs. | See the final homepage specification below: stacked hero and featured card using the same copy and data. | `Explore destinations` links to `/destinations`; `Speak with a concierge` links to `/concierge`. No sign-in or AI action. |
+| **Home `/`** | See the final homepage specification below: cinematic hero, canonical journey preview, and consistent navigation/CTAs. | See the final homepage specification below: stacked hero and destination collection using the same copy and data. | M1 static preview uses `#destinations`, `#planner-preview` and `#concierge-preview`; canonical M2 routes remain deferred. No sign-in or AI action. |
 | **Destinations `/destinations`** | Editorial H1 and subhead, search plus **Region** and **Style** filters above a two-column destination grid, with four canonical destination cards. | H1, full-width search, horizontally scrollable Region/Style chips, and single-column cards with large touch targets. | Filters use URL search params and survive reload. Include a useful empty state and Clear filters action. Season and budget filters are deferred. |
 | **Journey detail `/journeys/[slug]`** | Cinematic hero, breadcrumb, canonical title/metadata, overview, day-by-day timeline, and a quiet concierge request card. | Stacked hero and content, with a large sticky **Request this journey** action and readable day cards. | Use the canonical Amalfi content where applicable. Gallery controls are keyboard accessible. No payment, availability, map, or booking claim. |
 | **Planner `/planner`** | See the final planner specification below: two-column timeline and summary with auto-save. | See the final planner specification below: single-column accordion and sticky summary with auto-save. | Apply all deterministic rules in Section 3. No AI, PDF export, sharing, sign-in, separate review route, or server-side itinerary account. |
@@ -221,20 +232,20 @@ The eight existing mockups cover the four primary screen types below. The follow
 
 **Desktop — 1440 × 1000 reference**
 
-- Use an 80px inverse header and a full-bleed cinematic hero approximately 720–760px high, followed by **The journey collection** and the featured-journey strip.
-- Use a wide art-directed crop of the licensed Amalfi hero asset with the tested deep-teal horizontal scrim behind left-aligned copy; use the 88px display style.
-- Use the inverse ivory primary button for **Explore destinations** and the italic serif underlined secondary link for **Speak with a concierge**.
-- Place the decorative caption **01 / 04 — Amalfi Coast, Italy** and four fine rules at bottom right. These rules are an editorial reference to the four destinations, not an autoplay slider.
+- Use an 80px inverse header overlaid on a full-bleed cinematic hero using the full viewport height (720px desktop minimum), followed by **The journey collection**, one canonical journey preview and honest static planner/concierge sections. The header and hero together fill the reference viewport without an unintended strip of the next section.
+- Use a wide art-directed crop of the reviewed Amalfi hero asset with the tested deep-teal horizontal scrim behind left-aligned copy; use the 88px display style with 1.02 line height. Independent source/license approval remains pending.
+- Use the inverse ivory primary button for **Explore destinations** and the italic serif underlined secondary link for **Speak with a concierge**, targeting the static in-page sections in M1.
+- Place only the editorial caption **Amalfi Coast, Italy** and one fine gold rule at bottom right. There is no slide-position indicator or carousel affordance.
 
 **Mobile — 390 × 844 reference**
 
-- Use a 64px header, 20px gutters, and a stacked hero with a minimum height of `calc(100svh - 64px)` with a `100vh` fallback.
-- Use the 46px display style, stacked full-width inverse primary CTA, and a separate italic serif secondary concierge link. Use a portrait art-directed crop of the **same licensed hero asset** with a vertical deep-teal scrim. Place the journey collection and featured card after the hero so they never cover the CTAs.
-- Preserve safe-area spacing and do not introduce horizontal scrolling.
+- Use a 64px header overlaid on a stacked hero with a minimum height of `100svh` and a `100vh` fallback, so the header and hero together fill the viewport. Keep 20px gutters.
+- Use the 46px display style with 1.08 line height, stacked full-width inverse primary CTA, and a separate italic serif secondary concierge link. Use a portrait art-directed crop of the **same reviewed hero asset** (1200×2004 region at x=900, resized to 1000×1670) with a strengthened vertical deep-teal scrim. Place the journey collection and static preview sections after the hero so they never cover the CTAs.
+- Preserve safe-area spacing and do not introduce horizontal scrolling. Verify actual element bounds, not only clipped document overflow.
 
-**Motion:** CSS keyframe staggered headline reveal and subtle 18s camera drift; scroll-triggered editorial image reveals via Motion; restrained card hover zoom. Reduced-motion mode removes nonessential hero movement and leaves all copy and CTAs immediately readable.
+**Motion:** CSS keyframe staggered headline reveal and one finite 4.8s camera drift; transform-only scroll-triggered editorial reveals via Motion; restrained card hover zoom. Reduced-motion mode disables animations and transitions and leaves all copy and CTAs immediately readable. Native no-JS navigation and focus-safe reveals are required.
 
-**M1 note:** The M1 implementation is a static design-foundation preview at `/` using in-page anchor navigation; canonical routes, database content and interactive flows arrive in M2–M5.
+**M1 note:** The M1 implementation is a static design-foundation preview at `/` using in-page anchor navigation; canonical routes, database content and interactive flows arrive in M2–M5. Reviewer-only specimens are separated at `/design-foundation`.
 
 ### Final planner specification
 
@@ -265,7 +276,7 @@ The eight existing mockups cover the four primary screen types below. The follow
 
 ### Included
 
-- Four destinations and six seeded journeys with licensed, art-directed imagery.
+- Four destinations and six seeded journeys with reviewed, art-directed imagery; independent license approval remains pending.
 - Server-rendered home, destination discovery, destination detail, and journey detail pages.
 - Destination search plus Region and Style filters with URL state and an empty state.
 - Journey galleries and day-by-day itinerary content.
@@ -411,7 +422,7 @@ docs/
 | **Concierge and rate limiting** | Required-field and format validation; valid submission creates exactly one demo record; tenth attempt is allowed and eleventh is rejected under the test policy; `429` includes `Retry-After`; window rollover, concurrent attempts, validation-attempt counting, and store failure are covered. Raw IP addresses are not persisted. |
 | **Accessibility** | Automated axe checks on primary routes; manual keyboard review; visible focus; labelled controls; reduced-motion checks; contrast verification for text and controls. |
 | **Responsive and SEO** | No horizontal overflow at 360, 390, 768, 1024, and 1440px; metadata on public routes; sitemap and robots are reachable; images have appropriate dimensions/alternatives. |
-| **Assets and licensing** | Every deployed image has a manifest entry, an approved license, and any required attribution. AI-generated concept mockups are not deployed as real destination photography. |
+| **Assets and licensing (release gate)** | Every deployed image has a manifest entry, an approved license, and any required attribution. This gate is not currently met for the six Unsplash candidates. AI-generated concept mockups are not deployed as real destination photography. |
 
 ### Browser and viewport matrix
 
@@ -429,7 +440,7 @@ Run lint, typecheck, unit tests, production build, and Playwright in CI. The rel
 ### Asset approval
 
 - The attached concept mockups (`Aurel-Desktop.png`, `Aurel-Mobile.png`, storyboard) are **AI-generated concept art**. They are not approved for deployment as real destination photography.
-- M1 deploys seven real, commercially usable photographs licensed under the **free Unsplash License** (not Unsplash+), verified on 2026-12-31. Each has a complete record in `docs/image-attributions.md` and `lib/image-manifest.ts`, with a voluntary **Image credits** disclosure in the site footer.
+- M1 deploys seven local real-photograph derivatives: **six candidate Unsplash records** and **one verified CC BY-SA 4.0 Kyoto source record**. Implementation-agent metadata, location and local-derivative checks were recorded on 2026-12-31; direct source-page retrieval and **independent approval of the six candidates remain pending**. Kyoto retains Basile Morin’s required credit, license link, change notice and share-alike terms. Each has a record in `docs/image-attributions.md` and `lib/image-manifest.ts`, with an **Image credits** disclosure in the site footer. Complete OFL texts and original copyright notices for Cormorant Garamond and Inter are in `src/fonts/`.
 - Final implementation must use assets whose license explicitly permits commercial portfolio use and the intended cropping/resizing. If ownership or permission is unclear, do not use the asset.
 - If AI-generated imagery is used in the final product, obtain explicit product approval and disclose that it is generated concept imagery. Never present generated imagery as a photograph of a real destination or property.
 
@@ -455,27 +466,27 @@ Do not treat a search-result thumbnail, social-media post, or image without a re
 
 ### Release acceptance
 
-Every deployed image must have a manifest entry, an approved license, and any required attribution. Missing or unclear licensing blocks release. AI-generated concept mockups must not be deployed as real destination photography.
+Release gate (not currently met for the six Unsplash candidates): Every deployed image must have a manifest entry, an approved license, and any required attribution. Missing or unclear licensing blocks release. AI-generated concept mockups must not be deployed as real destination photography.
 
 ### 9.2 Video assets — sourcing, licensing, optimization and fallback
 
-The optional 8–12 second seamless hero video loop is **not implemented in M1**; the static licensed Amalfi poster (`public/images/amalfi-hero-wide.jpg` / `amalfi-hero-portrait.jpg`) is used instead.
+The optional 8–12 second seamless hero video loop is **not implemented in M1**; the implementation-checked static Amalfi poster (`public/images/amalfi-hero-wide.jpg` / `amalfi-hero-portrait.jpg`) is used as a design preview instead with one finite 4.8s CSS drift. Independent photo source/license approval remains pending.
 
 When an approved video is sourced for production:
 
 - **Sourcing and licensing:** Use only original client-produced footage, or stock footage whose license explicitly permits commercial web use, looping, and derivative trimming/compression (for example, Pexels Videos License or a purchased commercial license). Record source URL, creator, license name/URL, review date, exact required attribution and permitted modifications in `docs/image-attributions.md`. Never use unlicensed social-media clips or AI concept mockups as destination footage.
 - **Optimization:** Target 8–12 seconds, seamless loop, 1920px wide H.264/AV1 MP4/WebM, muted by default with **no audio track**, `playsInline`, `preload="metadata"`, and a total transfer budget of ≤ 6 MB on a standard connection. Provide art-directed wide and portrait poster images and serve the video only where network conditions and device capability warrant it.
 - **Fallback and accessibility:** Render the optimized static poster immediately; layer video only after it can play without blocking first paint. Disable video and camera drift under `prefers-reduced-motion: reduce` and on Save-Data / low-bandwidth clients. Never autoplay audio.
-- **M1 limitation:** No approved, licensed video asset was available within the M1 sandbox. The static licensed hero satisfies the visual direction; production video playback is deferred until a licensed asset is approved and its manifest entry is complete.
+- **M1 limitation:** No independently approved, licensed video asset was available within the M1 sandbox. The implementation-checked static hero satisfies the visual direction only as a design preview; production video playback is deferred until a licensed asset is independently approved and its manifest entry is complete. Independent approval of the six Unsplash candidates also remains pending; Kyoto’s CC BY-SA record and derivative notice are documented.
 
 ## 10. Final review checklist
 
 Before implementation, confirm:
 
-1. The color, typography, spacing, navigation, wordmark, button tokens, and final homepage/planner specifications are approved.
-2. The canonical six-journey dataset, derived counts, and deterministic planner limits/pace rules are approved.
-3. Region/Style-only discovery filters and the supporting destination/concierge routes are approved, with no MVP scope change.
+1. The color, typography, spacing, navigation, wordmark, button tokens, and final homepage/planner specifications require independent approval; this revision does not claim that approval.
+2. The canonical six-journey dataset, derived counts, and deterministic planner limits/pace rules are preserved unchanged for review.
+3. Region/Style-only discovery filters and the supporting destination/concierge routes remain future M2/M3 scope, with no MVP scope change.
 4. Planner state remains local-only, and concierge submission remains a demo database workflow using the route handler and atomic rate limiter.
-5. The deployment-compatible rate-limit policy, trusted-identity handling, privacy constraints, and failure behavior are accepted.
-6. Image licensing, manifest, attribution, and AI-concept disclosure requirements are accepted.
-7. Reduced-motion, accessibility, testing, and release acceptance criteria are approved as release requirements.
+5. The deployment-compatible rate-limit policy, trusted-identity handling, privacy constraints, and failure behavior remain release requirements.
+6. Image licensing, manifest, attribution, and AI-concept disclosure requirements are recorded; independent attribution approval remains pending.
+7. Reduced-motion, accessibility, testing, and release acceptance criteria are requirements for independent review, not a claim of M1 approval.

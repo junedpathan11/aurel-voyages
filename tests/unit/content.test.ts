@@ -44,7 +44,7 @@ describe("canonical destination and journey dataset", () => {
     expect(journeys.filter((j) => j.featured)).toHaveLength(1);
   });
 
-  it("links every journey to a destination with a licensed image", () => {
+  it("links every journey to a destination with an image", () => {
     const ids = new Set(destinations.map((d) => d.id));
     for (const journey of journeys) {
       expect(ids.has(journey.destinationId)).toBe(true);

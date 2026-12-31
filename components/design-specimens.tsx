@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Button, ButtonLink } from "@/components/button";
 import { Wordmark } from "@/components/wordmark";
 import { colors } from "@/lib/tokens";
@@ -13,10 +14,10 @@ const palette = [
 ] as const;
 
 const motionPlan = [
-  { number: "01", title: "Cinematic hero", detail: "Subtle camera drift, static licensed poster fallback; video deferred." },
+  { number: "01", title: "Cinematic hero", detail: "One finite 4.8s camera drift, implementation-checked static poster fallback; independent asset approval and video deferred." },
   { number: "02", title: "Typography", detail: "Gentle staggered headline reveal with opacity and transform only." },
-  { number: "03", title: "Scroll", detail: "Editorial image reveals and restrained parallax where appropriate." },
-  { number: "04", title: "Cards", detail: "Slow image zoom on hover; smooth button and link transitions." },
+  { number: "03", title: "Scroll", detail: "Focus-safe editorial reveals; no hidden interactive descendants." },
+  { number: "04", title: "Cards", detail: "Restrained image zoom on hover; smooth button and link transitions." },
   { number: "05", title: "Journey details", detail: "Day-by-day storytelling and keyboard-accessible gallery (M2)." },
   { number: "06", title: "Planner", detail: "Smooth stop reordering, accordions and animated summary (M3)." },
 ] as const;
@@ -27,17 +28,17 @@ export function DesignSpecimens() {
       <div className="mx-auto max-w-[1280px] px-5 md:px-8 lg:px-16">
         <div className="flex flex-col gap-4 border-b border-charcoal/15 pb-8 md:flex-row md:items-end md:justify-between">
           <div>
-            <p className="eyebrow text-gold-text">M1 · Design foundation</p>
+            <p className="eyebrow text-gold-text">M1 · Reviewer reference</p>
             <h2
               id="foundation-heading"
-              className="font-editorial mt-4 text-[38px] leading-[1.05] text-charcoal md:text-[56px]"
+              className="font-editorial mt-4 text-[38px] leading-[1.08] text-charcoal md:text-[56px]"
             >
               Identity &amp; <em className="font-normal italic">craft.</em>
             </h2>
           </div>
-          <p className="max-w-[42ch] text-[13px] leading-relaxed text-muted">
-            Tokens, wordmark, buttons and motion principles approved as the foundation for M2–M5.
-            All interaction below is illustrative only.
+          <p className="max-w-[46ch] text-[13px] leading-relaxed text-muted">
+            Prepared for independent review; not yet approved. This reviewer-only page is separate
+            from the customer-facing homepage. Link specimens return to the M1 preview collection.
           </p>
         </div>
 
@@ -46,7 +47,7 @@ export function DesignSpecimens() {
             <h3 className="eyebrow text-gold-text">Wordmark &amp; type</h3>
             <div className="mt-6 rounded-[12px] bg-midnight p-8 text-ivory">
               <Wordmark staticMark />
-              <p className="font-editorial mt-8 text-[38px] leading-[0.98]">
+              <p className="font-editorial mt-8 text-[38px] leading-[1.08]">
                 The <em className="font-normal italic">art</em> of going further.
               </p>
             </div>
@@ -89,28 +90,30 @@ export function DesignSpecimens() {
           <div className="md:col-span-5">
             <h3 className="eyebrow text-gold-text">Controls</h3>
             <div className="mt-6 flex flex-col items-start gap-3">
-              <Button variant="primary" arrow>
-                Primary action
-              </Button>
-              <Button variant="champagne">Champagne accent</Button>
-              <Button variant="secondary" className="text-charcoal">
-                Secondary action
-              </Button>
+              <ButtonLink href="/#destinations" variant="primary" arrow>
+                Primary link specimen
+              </ButtonLink>
+              <ButtonLink href="/#destinations" variant="champagne">
+                Champagne link specimen
+              </ButtonLink>
+              <ButtonLink href="/#destinations" variant="secondary" className="text-charcoal">
+                Secondary link specimen
+              </ButtonLink>
               <Button variant="primary" disabled>
-                Disabled state
+                Disabled state specimen
               </Button>
               <div className="on-dark mt-2 flex w-full flex-col gap-3 rounded-[8px] bg-midnight p-5">
-                <ButtonLink href="#destinations" variant="inverse" arrow className="w-full md:w-auto">
-                  Inverse action
+                <ButtonLink href="/#destinations" variant="inverse" arrow className="w-full md:w-auto">
+                  Inverse link specimen
                 </ButtonLink>
-                <ButtonLink href="#destinations" variant="text" className="self-start text-ivory">
+                <ButtonLink href="/#destinations" variant="text" className="self-start text-ivory">
                   Text link on dark
                 </ButtonLink>
               </div>
             </div>
           </div>
 
-          <div className="md:col-span-7">
+          <div id="motion-direction" className="md:col-span-7">
             <h3 className="eyebrow text-gold-text">Motion direction</h3>
             <div className="mt-6 grid gap-x-8 gap-y-5 sm:grid-cols-2">
               {motionPlan.map((item) => (
@@ -124,22 +127,18 @@ export function DesignSpecimens() {
               ))}
             </div>
             <p className="mt-6 text-[12px] leading-relaxed text-muted">
-              Timing is 150–250ms for UI transitions and ~900ms for editorial reveals, using
+              Timing is 150–250ms for UI transitions and up to 900ms for editorial reveals, using
               cubic-bezier(0.22, 1, 0.36, 1). prefers-reduced-motion removes nonessential movement
               and keeps every element in its final readable state.
             </p>
           </div>
         </div>
 
-        <div
-          id="planner-preview"
-          className="mt-14 flex flex-col gap-4 border-t border-charcoal/15 pt-8 md:flex-row md:items-center md:justify-between"
-        >
-          <p className="eyebrow text-gold-text">Planner direction</p>
+        <div className="mt-14 flex flex-col gap-4 border-t border-charcoal/15 pt-8 md:flex-row md:items-center md:justify-between">
+          <p className="eyebrow text-gold-text">Review boundary</p>
           <p className="max-w-[68ch] text-[13px] leading-relaxed text-muted">
-            The interactive journey planner arrives in M3 with deterministic stop limits, totals and
-            pace, plus auto-save. Its visual language uses the same ivory surfaces, hairline rules
-            and champagne accents shown here.
+            This page is an M1 design reference only. It is not a customer journey, planner or
+            concierge flow; return to the <Link href="/" className="underline decoration-gold-text underline-offset-4">static homepage preview</Link>.
           </p>
         </div>
       </div>

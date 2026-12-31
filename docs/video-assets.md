@@ -1,10 +1,10 @@
 # Aurel Voyages — Hero video assets
 
-**M1 status:** No video is implemented or deployed. The cinematic hero uses the approved static licensed Amalfi poster (`public/images/amalfi-hero-wide.jpg` for desktop, `public/images/amalfi-hero-portrait.jpg` for mobile) with CSS camera drift. This document defines the policy for introducing an optional 8–12 second seamless loop in a later milestone after independent asset approval.
+**M1 status:** No video is implemented or deployed. The cinematic hero uses the implementation-checked static Amalfi poster (`public/images/amalfi-hero-wide.jpg` for desktop, `public/images/amalfi-hero-portrait.jpg` for mobile) with one finite 4.8-second CSS camera move. Independent source, license and asset approval remains pending; the poster is a design-preview asset, not a claim of independent clearance. This document defines the policy for introducing an optional 8–12 second seamless loop in a later milestone after independent asset approval.
 
 ## M1 limitation (honest disclosure)
 
-No approved, licensed video clip was available within the M1 implementation environment: outbound asset hosts for stock video were not reachable, and the attached concept imagery/storyboard is AI-generated concept art rather than licensed destination footage. Rather than ship an unverified or unlicensed clip, M1 uses the verified free-Unsplash-License hero photograph. Video playback is explicitly deferred and is **not** part of the M1 authorization.
+No independently approved, licensed video clip was available within the M1 implementation environment: outbound asset hosts for stock video were not reachable, and the attached concept imagery/storyboard is AI-generated concept art rather than licensed destination footage. M1 retains the local static poster as a design preview without representing it as independently licensed. Video playback is explicitly deferred and is **not** part of the M1 authorization.
 
 ## Sourcing and licensing requirements
 

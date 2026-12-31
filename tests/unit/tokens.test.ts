@@ -44,5 +44,9 @@ describe("design tokens", () => {
     expect(layout.radiusControl).toBe(4);
     expect(motion.uiTransitionDuration).toBeLessThanOrEqual(250);
     expect(motion.headlineLineDuration).toBeLessThanOrEqual(1000);
+    expect(motion.heroDriftDuration).toBeGreaterThan(0);
+    expect(motion.heroDriftDuration).toBeLessThanOrEqual(5000);
+    expect(typography.displayMobile.lineHeight).toBeGreaterThanOrEqual(1.05);
+    expect(typography.displayDesktop.lineHeight).toBeGreaterThanOrEqual(1);
   });
 });

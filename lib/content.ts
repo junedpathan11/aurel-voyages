@@ -42,9 +42,9 @@ export const destinations: readonly Destination[] = [
     name: "Kyoto",
     country: "Japan",
     region: "Asia",
-    tagline: "Quiet temples, cedar gardens and the slow choreography of spring.",
+    tagline: "Quiet temples, cedar gardens and the slow choreography of old lanes.",
     image: "/images/kyoto-pagoda.jpg",
-    imageAlt: "A softly lit Japanese pagoda framed by cherry blossoms at dusk in Kyoto",
+    imageAlt: "The five-storey Yasaka Pagoda rising above a quiet stone street lined with wooden houses and lanterns in Higashiyama, Kyoto, Japan",
   },
   {
     id: "rajasthan",
@@ -148,7 +148,6 @@ export const heroAsset = {
   wide: "/images/amalfi-hero-wide.jpg",
   portrait: "/images/amalfi-hero-portrait.jpg",
   caption: "Amalfi Coast, Italy",
-  captionIndex: "01 / 04",
 } as const;
 
 /** Journey counts are always derived from the journey relation, never stored on destinations. */

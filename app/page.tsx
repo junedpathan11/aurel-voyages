@@ -1,14 +1,12 @@
-import { DesignSpecimens } from "@/components/design-specimens";
 import { FeaturedJourney } from "@/components/featured-journey";
 import { Hero } from "@/components/hero";
 import { JourneyCollection } from "@/components/journey-collection";
+import { PreviewSections } from "@/components/preview-sections";
 import type { NavLink } from "@/components/site-header";
 
 /**
- * M1 design and content foundation preview.
- * Static visual reference for independent design review: no data layer, discovery
- * filters, planner state or concierge endpoint are implemented at this milestone.
- * M2–M5 will replace the in-page anchor navigation with canonical routes.
+ * M1 static design and content preview. Only in-page sections exist here;
+ * canonical customer routes and interactive flows belong to M2–M5.
  */
 const previewNavLinks: readonly NavLink[] = [
   { label: "Destinations", href: "#destinations" },
@@ -22,7 +20,7 @@ export default function HomePage() {
       <Hero navLinks={previewNavLinks} />
       <JourneyCollection />
       <FeaturedJourney />
-      <DesignSpecimens />
+      <PreviewSections />
     </main>
   );
 }

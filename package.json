@@ -2,6 +2,10 @@
   "name": "aurel-voyages",
   "version": "0.1.0",
   "private": true,
+  "packageManager": "npm@10.9.8",
+  "engines": {
+    "node": ">=20.19.0 <23"
+  },
   "description": "Aurel Voyages — private journeys, editorial luxury travel design foundation (M1)",
   "scripts": {
     "dev": "next dev -H 0.0.0.0",

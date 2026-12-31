@@ -33,7 +33,6 @@
     font-family: var(--font-body);
     font-size: 16px;
     line-height: 1.6;
-    overflow-x: clip;
   }
 
   ::selection {
@@ -69,6 +68,29 @@
   background-color: var(--color-champagne);
 }
 
+summary {
+  list-style: none;
+}
+
+summary::-webkit-details-marker {
+  display: none;
+}
+
+/* The overlaid header sits inside a full-viewport hero. Keep a vh fallback
+   for browsers without small-viewport units, then refine to svh where supported. */
+.hero-shell {
+  min-height: 100vh;
+  min-height: 100svh;
+}
+
+@media (min-width: 768px) {
+  .hero-shell {
+    height: 100vh;
+    height: 100svh;
+    min-height: 720px;
+  }
+}
+
 /* Cinematic hero scrim: deep teal on the left for desktop, vertical for mobile. */
 .hero-scrim {
   background:
@@ -91,32 +113,32 @@
   .hero-scrim {
     background:
       radial-gradient(
-        ellipse 70% 18% at 55% 85%,
-        rgba(7, 23, 30, 0.6) 0%,
+        ellipse 80% 24% at 50% 88%,
+        rgba(7, 23, 30, 0.72) 0%,
         rgba(7, 23, 30, 0) 100%
       ),
       linear-gradient(
         180deg,
-        rgba(7, 25, 32, 0.92) 0%,
-        rgba(8, 29, 37, 0.8) 38%,
-        rgba(9, 31, 39, 0.36) 64%,
-        rgba(7, 23, 30, 0.78) 100%
+        rgba(7, 25, 32, 0.96) 0%,
+        rgba(8, 29, 37, 0.88) 34%,
+        rgba(9, 31, 39, 0.54) 62%,
+        rgba(7, 23, 30, 0.84) 100%
       );
   }
 }
 
+/* A single finite move, never an infinite carousel-like drift. */
 @keyframes heroDrift {
   from {
     transform: scale(1.02) translate3d(0, 0, 0);
   }
   to {
-    transform: scale(1.07) translate3d(-1.2%, -0.6%, 0);
+    transform: scale(1.045) translate3d(-0.6%, -0.3%, 0);
   }
 }
 
 .hero-drift {
-  animation: heroDrift 18s ease-in-out infinite alternate;
-  will-change: transform;
+  animation: heroDrift 4800ms var(--ease-editorial) 1 both;
 }
 
 @keyframes headlineReveal {
@@ -135,24 +157,34 @@
   animation-delay: calc(160ms + var(--line-index, 0) * 115ms);
 }
 
+/* CTAs stay opaque and focusable while their wrapper moves into place. */
+@keyframes heroFade {
+  from {
+    transform: translate3d(0, 12px, 0);
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
 .hero-fade {
-  animation: headlineReveal 800ms var(--ease-editorial) both;
+  opacity: 1;
+  animation: heroFade 700ms var(--ease-editorial) both;
   animation-delay: 560ms;
 }
 
-@keyframes menuFadeIn {
+/* Navigation content is visible during its short entrance as well. */
+@keyframes menuReveal {
   from {
-    opacity: 0;
     transform: translateY(-8px);
   }
   to {
-    opacity: 1;
     transform: translateY(0);
   }
 }
 
 .menu-panel {
-  animation: menuFadeIn 220ms var(--ease-editorial) both;
+  animation: menuReveal 220ms var(--ease-editorial) both;
 }
 
 /* Restrained image zoom on editorial cards */
@@ -167,26 +199,24 @@
 
 @media (prefers-reduced-motion: reduce) {
   html {
-    scroll-behavior: auto;
+    scroll-behavior: auto !important;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
   }
 
   .hero-drift,
   .hero-line,
   .hero-fade,
-  .menu-panel {
-    animation: none !important;
-    opacity: 1 !important;
-    transform: none !important;
-    will-change: auto !important;
-  }
-
+  .menu-panel,
   .reveal-item {
     opacity: 1 !important;
     transform: none !important;
-  }
-
-  .destination-photo {
-    transition: none !important;
+    will-change: auto !important;
   }
 
   .destination-card:hover .destination-photo,

@@ -41,8 +41,8 @@ export const approvedTextPairings: ReadonlyArray<{
 ];
 
 export const typography = {
-  displayDesktop: { size: 88, lineHeight: 0.94, tracking: "-0.02em" },
-  displayMobile: { size: 46, lineHeight: 0.98, tracking: "-0.015em" },
+  displayDesktop: { size: 88, lineHeight: 1.02, tracking: "-0.02em" },
+  displayMobile: { size: 46, lineHeight: 1.08, tracking: "-0.015em" },
   h1Desktop: { size: 64, lineHeight: 1.04 },
   h1Mobile: { size: 38, lineHeight: 1.08 },
   h2Desktop: { size: 44, lineHeight: 1.08 },
@@ -73,7 +73,7 @@ export const layout = {
 export const motion = {
   headlineLineDuration: 900,
   headlineLineStagger: 110,
-  heroDriftDuration: 18000,
+  heroDriftDuration: 4800,
   cardHoverDuration: 600,
   uiTransitionDuration: 220,
   easing: [0.22, 1, 0.36, 1] as const,

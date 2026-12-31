@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { imageCredits } from "@/lib/image-manifest";
 import { destinations, heroAsset } from "@/lib/content";
 
-describe("deployed image licensing manifest", () => {
+describe("deployed image provenance manifest", () => {
   const deployed = readdirSync("public/images")
     .map((file) => `/images/${file}`)
     .sort();
@@ -25,26 +25,64 @@ describe("deployed image licensing manifest", () => {
     }
   });
 
-  it("records source, creator, license, review date and permitted modifications", () => {
+  it("records source, creator, license metadata and review limits", () => {
     const attributionDoc = readFileSync("docs/image-attributions.md", "utf8");
     for (const entry of imageCredits) {
-      expect(entry.sourceUrl).toMatch(/^https:\/\/unsplash\.com\/photos\//);
+      expect(entry.sourceUrl).toMatch(/^https:\/\//);
       expect(entry.creator.length).toBeGreaterThan(2);
-      expect(entry.licenseName).toBe("Unsplash License (free)");
-      expect(entry.licenseUrl).toBe("https://unsplash.com/license");
+      expect(entry.licenseUrl).toMatch(/^https:\/\//);
       expect(entry.licenseReviewedAt).toMatch(/^\d{4}-\d{2}-\d{2}$/);
       expect(entry.modifications.length).toBeGreaterThan(10);
-      expect(entry.modificationPermitted).toBe(true);
-      expect(entry.status).toBe("approved");
+      expect(entry.status).toBe("implementation-verified");
+      expect(entry.approvalStatus).toBe("pending-independent-review");
       expect(attributionDoc).toContain(entry.path);
       expect(attributionDoc).toContain(entry.creator);
     }
   });
 
-  it("uses only free Unsplash photographs, not Unsplash+ or AI concept mockups", () => {
-    for (const entry of imageCredits) {
-      expect(entry.sourceUrl).not.toMatch(/plus\.unsplash\.com/);
-      expect(entry.licenseName).not.toMatch(/Unsplash\+|AI-generated/);
+  it("keeps the six Unsplash candidates pending without asserting permission", () => {
+    const candidates = imageCredits.filter(
+      (entry) => entry.licenseStatus === "candidate-metadata-pending-independent-review",
+    );
+    expect(candidates).toHaveLength(6);
+    for (const entry of candidates) {
+      expect(entry.licenseName).toBe("Unsplash License (free)");
+      expect(entry.requiredAttribution).toContain("Pending independent source/license review");
+      expect(entry.modificationPermitted).toBeNull();
+      expect(entry.approvalStatus).toBe("pending-independent-review");
     }
+  });
+
+  it("records the replacement Amalfi portrait and its exact crop lineage", () => {
+    const portrait = imageCredits.find((entry) => entry.path === "/images/amalfi-hero-portrait.jpg");
+    expect(portrait).toMatchObject({
+      sourceUrl: "https://unsplash.com/photos/positano-village-on-amalfi-coast-PkWac9CLWVA",
+      creator: "Sebastian Leonhardt",
+      modifications:
+        "Cropped from 3000×2004 at x=900 (1200×2004), resized to 1000×1670, JPEG quality 82 (mozjpeg).",
+      approvalStatus: "pending-independent-review",
+    });
+    expect(portrait?.verificationMethod).toContain("earlier flagged portrait was replaced");
+    expect(portrait?.verificationMethod).toContain("byte-for-byte");
+  });
+
+  it("records the Kyoto CC BY-SA source record, credit and derivative conditions", () => {
+    const kyoto = imageCredits.find((entry) => entry.path === "/images/kyoto-pagoda.jpg");
+    expect(kyoto).toMatchObject({
+      sourceUrl:
+        "https://commons.wikimedia.org/wiki/File:Yasaka-dori_early_morning_with_street_lanterns_and_the_Tower_of_Yasaka_(Hokan-ji_Temple),_Kyoto,_Japan.jpg",
+      creator: "Basile Morin",
+      licenseName: "CC BY-SA 4.0",
+      licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0/",
+      licenseStatus: "cc-by-sa-4.0-source-record-verified",
+      modificationPermitted: true,
+      location: "Yasaka-dōri, Higashiyama-ku, Kyoto, Japan",
+      status: "implementation-verified",
+      approvalStatus: "pending-independent-review",
+    });
+    expect(kyoto?.requiredAttribution).toContain("Basile Morin");
+    expect(kyoto?.requiredAttribution).toContain("adapted image distributed under CC BY-SA 4.0");
+    expect(kyoto?.verificationMethod).toContain("Wikimedia Commons metadata extract");
+    expect(kyoto?.verificationMethod).toContain("0a3e8eb0d1ef35618312e16c7dd7b9c1f282760b");
   });
 });
