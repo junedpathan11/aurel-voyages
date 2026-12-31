@@ -1,0 +1,40 @@
+{
+  "name": "aurel-voyages",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Aurel Voyages — private journeys, editorial luxury travel design foundation (M1)",
+  "scripts": {
+    "dev": "next dev -H 0.0.0.0",
+    "build": "next build",
+    "start": "next start -H 0.0.0.0",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:unit": "vitest run tests/unit",
+    "test:e2e": "playwright test",
+    "test:e2e:evidence": "playwright test tests/e2e/visual.spec.ts"
+  },
+  "dependencies": {
+    "motion": "15.1.0",
+    "next": "15.5.31",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "sharp": "0.35.6"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@fontsource/cormorant-garamond": "6.0.2",
+    "@fontsource/inter": "6.0.2",
+    "@playwright/test": "1.66.1",
+    "@tailwindcss/postcss": "4.3.5",
+    "@types/node": "22.19.5",
+    "@types/react": "19.2.14",
+    "@types/react-dom": "19.2.3",
+    "eslint": "9.39.2",
+    "eslint-config-next": "15.5.31",
+    "postcss": "8.5.8",
+    "tailwindcss": "4.3.5",
+    "typescript": "5.9.3",
+    "vitest": "5.1.2"
+  }
+}

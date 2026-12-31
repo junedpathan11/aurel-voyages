@@ -1,0 +1,196 @@
+@import "tailwindcss";
+
+@theme {
+  --color-midnight: #0b222b;
+  --color-deep-teal: #102f3a;
+  --color-charcoal: #1c201f;
+  --color-ivory: #f6f2ea;
+  --color-sand: #eae3d6;
+  --color-muted: #5b5a54;
+  --color-champagne: #c8ae7d;
+  --color-gold-text: #7a6238;
+  --color-error: #8a3b32;
+  --color-white: #ffffff;
+
+  --font-display: var(--font-cormorant), Georgia, "Times New Roman", serif;
+  --font-body: var(--font-inter), system-ui, -apple-system, sans-serif;
+
+  --radius-control: 4px;
+  --radius-card: 12px;
+
+  --ease-editorial: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--color-ivory);
+  }
+
+  body {
+    background-color: var(--color-ivory);
+    color: var(--color-charcoal);
+    font-family: var(--font-body);
+    font-size: 16px;
+    line-height: 1.6;
+    overflow-x: clip;
+  }
+
+  ::selection {
+    background-color: var(--color-champagne);
+    color: var(--color-charcoal);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-gold-text);
+    outline-offset: 2px;
+  }
+
+  .on-dark :focus-visible {
+    outline-color: var(--color-ivory);
+  }
+}
+
+/* Editorial type utilities */
+.font-editorial {
+  font-family: var(--font-display);
+  font-weight: 400;
+}
+
+.eyebrow {
+  font-size: 12px;
+  line-height: 1.35;
+  font-weight: 500;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+}
+
+.hairline-gold {
+  background-color: var(--color-champagne);
+}
+
+/* Cinematic hero scrim: deep teal on the left for desktop, vertical for mobile. */
+.hero-scrim {
+  background:
+    radial-gradient(
+      ellipse 38% 28% at 90% 92%,
+      rgba(7, 23, 30, 0.72) 0%,
+      rgba(7, 23, 30, 0) 100%
+    ),
+    linear-gradient(
+      90deg,
+      rgba(7, 25, 32, 0.94) 0%,
+      rgba(8, 29, 37, 0.76) 34%,
+      rgba(9, 31, 39, 0.34) 62%,
+      rgba(8, 26, 33, 0.18) 100%
+    ),
+    linear-gradient(0deg, rgba(7, 23, 30, 0.68) 0%, rgba(7, 23, 30, 0) 38%);
+}
+
+@media (max-width: 767px) {
+  .hero-scrim {
+    background:
+      radial-gradient(
+        ellipse 70% 18% at 55% 85%,
+        rgba(7, 23, 30, 0.6) 0%,
+        rgba(7, 23, 30, 0) 100%
+      ),
+      linear-gradient(
+        180deg,
+        rgba(7, 25, 32, 0.92) 0%,
+        rgba(8, 29, 37, 0.8) 38%,
+        rgba(9, 31, 39, 0.36) 64%,
+        rgba(7, 23, 30, 0.78) 100%
+      );
+  }
+}
+
+@keyframes heroDrift {
+  from {
+    transform: scale(1.02) translate3d(0, 0, 0);
+  }
+  to {
+    transform: scale(1.07) translate3d(-1.2%, -0.6%, 0);
+  }
+}
+
+.hero-drift {
+  animation: heroDrift 18s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+@keyframes headlineReveal {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 22px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.hero-line {
+  animation: headlineReveal 900ms var(--ease-editorial) both;
+  animation-delay: calc(160ms + var(--line-index, 0) * 115ms);
+}
+
+.hero-fade {
+  animation: headlineReveal 800ms var(--ease-editorial) both;
+  animation-delay: 560ms;
+}
+
+@keyframes menuFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.menu-panel {
+  animation: menuFadeIn 220ms var(--ease-editorial) both;
+}
+
+/* Restrained image zoom on editorial cards */
+.destination-photo {
+  transition: transform 600ms var(--ease-editorial);
+}
+
+.destination-card:hover .destination-photo,
+.destination-card:focus-within .destination-photo {
+  transform: scale(1.045);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .hero-drift,
+  .hero-line,
+  .hero-fade,
+  .menu-panel {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+    will-change: auto !important;
+  }
+
+  .reveal-item {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
+  .destination-photo {
+    transition: none !important;
+  }
+
+  .destination-card:hover .destination-photo,
+  .destination-card:focus-within .destination-photo {
+    transform: none !important;
+  }
+}
