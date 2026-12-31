@@ -44,8 +44,8 @@ export function SiteHeader({
   }, []);
 
   // The native details element remains a non-modal disclosure. JavaScript
-  // adds Escape and breakpoint handling without trapping focus or hiding the
-  // rest of the page from assistive technology.
+  // adds Escape, outside dismissal and breakpoint handling without trapping
+  // focus or hiding the rest of the page from assistive technology.
   useEffect(() => {
     if (!menuOpen) return;
 
@@ -76,12 +76,24 @@ export function SiteHeader({
       event.preventDefault();
       closeMenu();
     };
+    const isOutsideDetails = (target: EventTarget | null) =>
+      details !== null && target instanceof Node && !details.contains(target);
+    const onFocusIn = (event: FocusEvent) => {
+      if (isOutsideDetails(event.target)) closeMenu(false);
+    };
+    const onPointerDown = (event: PointerEvent) => {
+      if (isOutsideDetails(event.target)) closeMenu(false);
+    };
 
     desktopQuery.addEventListener("change", handleBreakpoint);
     details?.addEventListener("keydown", onKeyDown);
+    document.addEventListener("focusin", onFocusIn);
+    document.addEventListener("pointerdown", onPointerDown);
     return () => {
       desktopQuery.removeEventListener("change", handleBreakpoint);
       details?.removeEventListener("keydown", onKeyDown);
+      document.removeEventListener("focusin", onFocusIn);
+      document.removeEventListener("pointerdown", onPointerDown);
     };
   }, [closeMenu, menuOpen]);
 

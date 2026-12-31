@@ -34,7 +34,7 @@ async function expectUnobstructed(locator: Locator, block: "start" | "center" = 
   ).toBe(true);
 }
 
-test("mobile disclosure allows outside focus and Escape restores the toggle", async (
+test("mobile disclosure supports Escape, summary toggling, and outside pointer dismissal", async (
   { page },
   testInfo,
 ) => {
@@ -58,13 +58,6 @@ test("mobile disclosure allows outside focus and Escape restores the toggle", as
   await page.keyboard.press("Shift+Tab");
   await expect(summary).toBeFocused();
 
-  // This is a non-modal disclosure: keyboard focus can leave the open panel,
-  // and Tab must not pull focus back into it.
-  await page.getByRole("link", { name: "Speak with a concierge" }).focus();
-  await page.keyboard.press("Tab");
-  await expect(page.locator("footer summary")).toBeFocused();
-  expect(await panel.evaluate((element) => element.contains(document.activeElement))).toBe(false);
-
   await summary.focus();
   await page.keyboard.press("Escape");
   expect(await details.getAttribute("open")).toBeNull();
@@ -80,6 +73,46 @@ test("mobile disclosure allows outside focus and Escape restores the toggle", as
   expect(await details.getAttribute("open")).toBeNull();
   await expect(panel).toBeHidden();
   await expect(summary).toBeFocused();
+
+  // An outside pointer interaction dismisses the fixed JavaScript drawer.
+  await summary.click();
+  await expect(panel).toBeVisible();
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.mouse.click(10, 10);
+  await expect(details).not.toHaveAttribute("open", "");
+  await expect(panel).toBeHidden();
+  await expect(summary).not.toHaveAttribute("aria-expanded", "true");
+});
+
+test("tabbing from the last mobile link closes the drawer and preserves CTA focus", async (
+  { page },
+  testInfo,
+) => {
+  test.skip(testInfo.project.name !== "chromium-mobile", "Mobile keyboard audit");
+  await page.goto("/");
+  const summary = page.locator(mobileMenuSummary);
+  const details = page.locator("details").first();
+  const panel = page.locator(mobileMenuPanel);
+  const links = panel.locator("a");
+
+  await summary.click();
+  await expect(summary).toHaveAttribute("aria-expanded", "true");
+  await expect(summary).toBeFocused();
+  await expect(links).toHaveCount(3);
+  for (let index = 0; index < 3; index += 1) {
+    await page.keyboard.press("Tab");
+    await expect(links.nth(index)).toBeFocused();
+  }
+  await expect(links.last()).toBeFocused();
+
+  const cta = page.getByRole("link", { name: "Explore destinations", exact: true });
+  await page.keyboard.press("Tab");
+  await expect(cta).toBeFocused();
+  await expect(details).not.toHaveAttribute("open", "");
+  await expect(panel).toBeHidden();
+  await expect(cta).toBeFocused();
+  await expectUnobstructed(cta);
+  await expect(cta).toBeFocused();
 });
 
 test("mobile-to-desktop resizing closes the disclosure and releases focus", async (
