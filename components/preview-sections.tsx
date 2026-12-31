@@ -16,8 +16,8 @@ export function PreviewSections() {
             An itinerary, <em className="font-normal italic">considered.</em>
           </h2>
           <p className="mt-5 max-w-[62ch] text-[14px] leading-relaxed text-muted">
-            This is a static M1 preview, not an active planner. Stop editing, reordering, saved
-            state and animated summaries are deferred to M3; no itinerary is submitted.
+            This is a homepage preview, not an active planner. Stop editing, reordering, saved
+            state and animated summaries arrive in M3; no itinerary is submitted here.
           </p>
         </div>
       </section>

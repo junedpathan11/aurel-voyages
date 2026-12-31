@@ -1,14 +1,17 @@
 import Image from "next/image";
-import type { Destination } from "@/lib/content";
-import { getJourneyCount } from "@/lib/content";
+import Link from "next/link";
+import type { DestinationSummary } from "@/lib/data";
 
 interface DestinationCardProps {
-  destination: Destination;
+  destination: DestinationSummary;
   index: number;
   className?: string;
   aspectClassName?: string;
-  /** Optional future route. M1 collection cards intentionally omit it. */
-  href?: string;
+  /** Functional route to the destination detail page. */
+  href: string;
+  /** Card title heading level, matched to the surrounding page outline. */
+  headingLevel?: 2 | 3;
+  priority?: boolean;
 }
 
 export function DestinationCard({
@@ -17,8 +20,11 @@ export function DestinationCard({
   className = "",
   aspectClassName = "aspect-[4/5]",
   href,
+  headingLevel = 3,
+  priority = false,
 }: DestinationCardProps) {
-  const count = getJourneyCount(destination.id);
+  const count = destination.journeyCount;
+  const Heading = headingLevel === 2 ? "h2" : "h3";
 
   const content = (
     <div className={`relative overflow-hidden rounded-[12px] bg-midnight ${aspectClassName}`}>
@@ -26,6 +32,7 @@ export function DestinationCard({
         src={destination.image}
         alt={destination.imageAlt}
         fill
+        priority={priority}
         sizes="(max-width: 767px) calc(100vw - 40px), (max-width: 1023px) 50vw, 42vw"
         className="destination-photo object-cover"
       />
@@ -37,11 +44,11 @@ export function DestinationCard({
         <p className="eyebrow text-champagne">
           {String(index).padStart(2, "0")} · {destination.region}
         </p>
-        <h3 className="font-editorial mt-3 text-[34px] leading-[1.08] md:text-[42px]">
+        <Heading className="font-editorial mt-3 text-[34px] leading-[1.08] md:text-[42px]">
           {destination.name}, {destination.country}
-        </h3>
+        </Heading>
         <p className="mt-3 text-[12px] uppercase tracking-[0.18em] text-ivory/80">
-          {count} {count === 1 ? "journey" : "journeys"} · M1 preview
+          {count} {count === 1 ? "journey" : "journeys"}
         </p>
       </div>
     </div>
@@ -49,16 +56,14 @@ export function DestinationCard({
 
   return (
     <article data-destination-card={destination.id} className={`destination-card group relative ${className}`}>
-      {href ? (
-        <a
-          href={href}
-          className="block h-full rounded-[12px] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gold-text"
-        >
-          {content}
-        </a>
-      ) : (
-        <div className="block h-full">{content}</div>
-      )}
+      {/* No aria-label: the accessible name comes from the visible card
+          content itself (WCAG 2.5.3 Label in Name). */}
+      <Link
+        href={href}
+        className="block h-full rounded-[12px] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gold-text"
+      >
+        {content}
+      </Link>
     </article>
   );
 }

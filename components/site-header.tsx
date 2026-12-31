@@ -9,10 +9,14 @@ export interface NavLink {
   href: string;
 }
 
+/**
+ * Functional public route for Destinations; Planner (M3) and Concierge (M4)
+ * stay honest homepage preview anchors until those milestones ship.
+ */
 export const canonicalNavLinks: readonly NavLink[] = [
   { label: "Destinations", href: "/destinations" },
-  { label: "Planner", href: "/planner" },
-  { label: "Concierge", href: "/concierge" },
+  { label: "Planner", href: "/#planner-preview" },
+  { label: "Concierge", href: "/#concierge-preview" },
 ] as const;
 
 interface SiteHeaderProps {
@@ -103,9 +107,16 @@ export function SiteHeader({
 
     // Anchor targets are focusable so selecting a mobile link transfers focus
     // to the destination instead of leaving it on a hidden drawer control.
-    if (link.href.startsWith("#")) {
-      document.getElementById(link.href.slice(1))?.focus({ preventScroll: true });
-    } else {
+    // Homepage preview anchors arrive as "/#section" from other pages; only
+    // same-page anchors can receive focus immediately.
+    const anchorId = link.href.startsWith("#")
+      ? link.href.slice(1)
+      : link.href.startsWith("/#") && window.location.pathname === "/"
+        ? link.href.slice(2)
+        : null;
+    if (anchorId) {
+      document.getElementById(anchorId)?.focus({ preventScroll: false });
+    } else if (!link.href.startsWith("#")) {
       summaryRef.current?.focus({ preventScroll: true });
     }
   };
@@ -197,7 +208,8 @@ export function SiteHeader({
                 ))}
               </nav>
               <p className="mt-6 text-[12px] leading-relaxed text-ivory/65">
-                M1 static preview. Destination, planner and concierge routes are deferred.
+                Planner and concierge previews are on the homepage; both arrive in later
+                milestones.
               </p>
             </div>
           </div>

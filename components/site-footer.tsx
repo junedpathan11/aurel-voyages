@@ -12,8 +12,8 @@ export function SiteFooter() {
               The art of going further, composed one journey at a time.
             </p>
             <p className="mt-5 max-w-md text-[13px] leading-relaxed text-ivory/65">
-              M1 design and content foundation. All destinations, journeys and copy shown here are
-              illustrative demo content; no availability, pricing or booking is offered.
+              All destinations, journeys and copy shown here are illustrative demo content; no
+              availability, pricing or booking is offered.
             </p>
           </div>
 
@@ -67,7 +67,7 @@ export function SiteFooter() {
 
         <div className="mt-14 flex flex-col gap-3 border-t border-ivory/15 pt-6 text-[11px] uppercase tracking-[0.2em] text-ivory/50 sm:flex-row sm:items-center sm:justify-between">
           <span>© 2026 Aurel Voyages — Portfolio concept</span>
-          <span>M1 · Design &amp; content foundation</span>
+          <span>Demo content · No booking offered</span>
         </div>
       </div>
     </footer>

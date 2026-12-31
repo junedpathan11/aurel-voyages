@@ -26,9 +26,12 @@ const inter = localFont({
 });
 
 export const metadata: Metadata = {
-  title: "Aurel Voyages — The Art of Going Further",
+  title: {
+    default: "Aurel Voyages — The Art of Going Further",
+    template: "%s — Aurel Voyages",
+  },
   description:
-    "Aurel Voyages is a private journey studio composing bespoke travel through Kyoto, Rajasthan, the Amalfi Coast and Cape Town. M1 design foundation preview.",
+    "Aurel Voyages is a private journey studio composing bespoke travel through Kyoto, Rajasthan, the Amalfi Coast and Cape Town.",
 };
 
 export const viewport: Viewport = {

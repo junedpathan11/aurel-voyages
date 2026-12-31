@@ -1,0 +1,130 @@
+// Aurel Voyages — PostgreSQL schema (M2)
+// Public content models (Destination, Journey, ItineraryItem) are read by
+// Server Components through lib/data.ts. Inquiry models are schema-only in
+// M2; the concierge form, submission API and rate limiting arrive in M4.
+//
+// Prisma 7 notes: the datasource URL lives in prisma.config.ts, and the
+// generated client is a TypeScript client (`prisma-client` generator) used
+// with the @prisma/adapter-pg driver adapter. No native query-engine binary
+// is required at runtime.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Region {
+  Asia
+  Europe
+  Africa
+}
+
+enum JourneyStyle {
+  Culture
+  Coastal
+  Heritage
+  Wellness
+  Nature
+}
+
+enum InquiryStatus {
+  RECEIVED
+  REVIEWED
+  CLOSED
+}
+
+model Destination {
+  id               String   @id
+  slug             String   @unique
+  name             String
+  country          String
+  region           Region
+  tagline          String
+  description      String
+  image            String
+  imageAlt         String
+  secondaryImage   String?
+  secondaryImageAlt String?
+  sortOrder        Int      @default(0)
+  journeys         Journey[]
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@index([region])
+  @@index([sortOrder])
+}
+
+model Journey {
+  id               String          @id
+  slug             String          @unique
+  destinationId    String
+  destination      Destination     @relation(fields: [destinationId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  title            String
+  summary          String
+  overview         String
+  durationDays     Int
+  nights           Int
+  style            JourneyStyle
+  featured         Boolean         @default(false)
+  featuredMetadata String?
+  image            String
+  imageAlt         String
+  galleryImages    Json            @default("[]")
+  sortOrder        Int             @default(0)
+  itineraryItems   ItineraryItem[]
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+
+  @@index([destinationId])
+  @@index([style])
+  @@index([featured])
+  @@index([sortOrder])
+}
+
+model ItineraryItem {
+  id          String   @id @default(cuid())
+  journeyId   String
+  journey     Journey  @relation(fields: [journeyId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  dayNumber   Int
+  title       String
+  description String
+  image       String?
+  imageAlt    String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([journeyId, dayNumber])
+  @@index([journeyId, dayNumber])
+}
+
+/// Schema-only in M2. The concierge form and submission endpoint arrive in M4.
+model ConciergeInquiry {
+  id        String        @id @default(cuid())
+  name      String
+  email     String
+  interest  String?
+  message   String
+  status    InquiryStatus @default(RECEIVED)
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+
+  @@index([status, createdAt])
+  @@index([email])
+}
+
+/// Schema-only in M2. Atomic fixed-window rate limiting arrives in M4.
+/// `key` stores an HMAC-hashed client identifier only — never a raw IP.
+model InquiryRateLimit {
+  key         String   @id
+  windowStart DateTime
+  count       Int      @default(0)
+  expiresAt   DateTime
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([expiresAt])
+}
