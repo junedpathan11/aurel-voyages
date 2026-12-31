@@ -46,11 +46,43 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
             .reveal-item, .hero-line, .hero-fade, .menu-panel {
               opacity: 1 !important; transform: none !important; animation: none !important;
             }
-            /* A native details disclosure remains open after an in-page anchor
-               click. While the fragment target has focus, hide only the fallback
-               drawer; focusing the summary again makes the disclosure usable. */
-            body:has(main section:target:focus) .menu-panel {
-              display: none !important;
+            /* Without JavaScript, an open native disclosure participates in
+               normal flow instead of covering the destination. The fixed
+               utility remains only as the JavaScript progressive enhancement. */
+            @media (max-width: 767px) {
+              header[data-site-header]:has([data-mobile-menu-details][open]) {
+                position: relative !important;
+              }
+              header[data-site-header="inverse"]:has([data-mobile-menu-details][open]) {
+                background-color: var(--color-midnight) !important;
+              }
+              header[data-site-header]:has([data-mobile-menu-details][open]) > div {
+                flex-wrap: wrap !important;
+                height: auto !important;
+                min-height: 64px !important;
+              }
+              header[data-site-header]:has([data-mobile-menu-details][open])
+                > div
+                > a[aria-label="Aurel Voyages — home"] {
+                min-height: 64px !important;
+              }
+              header[data-site-header] [data-mobile-menu-details][open] {
+                display: contents !important;
+              }
+              header[data-site-header] [data-mobile-menu-details][open] .menu-panel {
+                position: static !important;
+                inset: auto !important;
+                /* Native details can resolve percentage widths against its
+                   own box. Use the mobile container width explicitly so the
+                   panel wraps below the bar at every width below 768px. */
+                flex: 0 0 calc(100vw - 2.5rem) !important;
+                width: calc(100vw - 2.5rem) !important;
+                min-width: calc(100vw - 2.5rem) !important;
+                max-width: none !important;
+                height: auto !important;
+                max-height: none !important;
+                overflow: visible !important;
+              }
             }
           `}</style>
         </noscript>

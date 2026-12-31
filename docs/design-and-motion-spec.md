@@ -49,7 +49,7 @@ The hero uses a larger responsive clamp while preserving the same line-height sa
 | Component / route | Responsibility |
 |---|---|
 | `Wordmark` | Single `AV` + hairline + `AUREL VOYAGES` lockup, `currentColor`, accessible home link |
-| `SiteHeader` | Responsive inverse/default header; native `<details>` mobile disclosure with no-JS fallback and JS focus trap |
+| `SiteHeader` | Responsive inverse/default header; native `<details>` mobile disclosure with a no-JS normal-flow fallback and non-modal JS behavior |
 | `Button` / `ButtonLink` | Primary, Inverse, Champagne, Secondary and Text variants with visible focus states |
 | `Hero` | Art-directed `<picture>`, intrinsic `getImageProps()` dimensions, eager/high-priority selected hero, tested scrim and finite motion |
 | `DestinationCard` | Editorial photo and derived journey count; M1 cards are static, not misleading links |
@@ -69,7 +69,7 @@ Motion is implemented with **Motion (`motion/react`) and CSS only**. Easing: `cu
 1. **Cinematic hero** — `heroDrift` runs **once for 4800ms**, scaling 1.02→1.045 and translating -0.6%/-0.3%; it is not infinite. The implementation-checked static poster remains present (`getImageProps` art-directed `<picture>`); its JPEG has completed independent visual/source-license review. Optional 8–12s seamless muted video is specified but **not implemented in M1** (`docs/video-assets.md`).
 2. **Typography** — `.hero-line` staggered noninteractive headline reveal: 900ms opacity 0→1 and translateY 22px→0, 115ms line stagger, 160ms initial delay.
 3. **Scroll interactions** — `Reveal` uses `whileInView` (`once`, 8% threshold), 650ms and a 20px rise. Opacity remains 1 throughout, so links and other focusable descendants are never hidden while waiting for reveal. Editorial section transitions use ivory/midnight bands and hairline rules rather than hidden content.
-4. **Navigation and cards** — menu entrance is a 220ms transform-only reveal; UI color transitions are 200ms; card image zoom is at most 1.045 over 600ms. The mobile drawer is a native disclosure without JS and a focus-trapped dialog with JS; it is fixed below the 64px header to the viewport bottom with internal scrolling.
+4. **Navigation and cards** — menu entrance is a 220ms transform-only reveal; UI color transitions are 200ms; card image zoom is at most 1.045 over 600ms. The mobile drawer is a non-modal native disclosure with JS and a normal-flow native fallback without JS. With JS it retains the approved fixed appearance below the 64px header to the viewport bottom with internal scrolling.
 5. **Journey details (planned M2)** — Day-by-day editorial storytelling and keyboard-accessible gallery transitions; no autoplay.
 6. **Planner (planned M3)** — Smooth stop reordering, accordion transitions and animated summary updates; deterministic rules are unchanged and no planner is active in M1.
 
@@ -77,7 +77,7 @@ Motion is implemented with **Motion (`motion/react`) and CSS only**. Easing: `cu
 
 - `@media (prefers-reduced-motion: reduce)` disables animations and transitions, smooth scrolling, camera drift, reveals and hover zoom, leaving all elements in their final readable state (`opacity: 1`, `transform: none`).
 - Interactive CTAs and menu content do not use opacity-hidden entrance states. `<noscript>` styles provide the same final readable state without JavaScript.
-- The mobile `<details>` disclosure works without JavaScript. With JS, opening focuses the first link; Tab and Shift+Tab wrap through the toggle and drawer; Escape closes and restores the toggle; anchor selection closes and transfers focus to the target section.
+- The mobile `<details>` disclosure works without JavaScript, with its open panel in normal flow so anchor destinations and subsequent controls remain unobstructed after keyboard focus moves away. With JS, opening leaves focus on the summary; Tab and Shift+Tab follow normal order and can leave the open disclosure; Escape closes and restores the toggle; anchor selection closes and transfers focus to the target section.
 - The default light header uses the gold-text focus outline; inverse/dark surfaces use ivory. Axe checks WCAG 2.1/2.2 A/AA with the menu both closed and open.
 - Hero images have intrinsic dimensions, `loading="eager"` and `fetchPriority="high"` on the single selected image. Browser tests assert desktop `currentSrc` contains the wide asset, mobile contains the portrait asset, `complete`/natural dimensions are successful, and exactly one hero image request occurs.
 - Responsive tests inspect actual element/control bounds as well as document overflow, so `overflow: clip` cannot conceal clipped content. Hero geometry must reach the viewport bottom; a drawer hit-test at the bottom edge must hit the drawer rather than the page underneath. Evidence includes desktop and mobile hero, collection, menu and full-page captures.

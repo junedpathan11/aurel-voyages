@@ -43,15 +43,16 @@ Those variables are optional with a normal Playwright Chromium installation. The
 | `npm run lint` | Passed; `eslint .` |
 | `npm run test` | **4 test files passed; 17/17 tests passed** |
 | `npm run build` | Passed; Next.js compiled and statically generated `/`, `/_not-found`, and `/design-foundation` |
-| `npm run test:e2e` with sandbox Chromium | **34 tests discovered: 21 passed, 13 intentionally skipped project-specific scenarios, 0 failed** (51.1s) |
+| `npm run test:e2e` with sandbox Chromium | **36 tests discovered: 22 passed, 14 intentionally skipped project-specific scenarios, 0 failed** (58.9s) |
+| Scoped navigation regressions | **14 tests discovered: 8 passed, 6 intentionally skipped project-specific scenarios, 0 failed** (14.7s) |
 
-The 13 Playwright skips are project-specific filters: desktop-only scenarios skip in the mobile project and mobile-only scenarios skip in the desktop project. They are not failed or silently omitted coverage. The relevant scenario runs in its intended project. The new rendered-contrast and footer-credit scenarios run in both projects.
+The 14 Playwright skips are project-specific filters: desktop-only scenarios skip in the mobile project and mobile-only scenarios skip in the desktop project. They are not failed or silently omitted coverage. The relevant scenario runs in its intended project. The new rendered-contrast, footer-credit and navigation scenarios run in their intended projects.
 
 ### Browser coverage
 
 - Axe WCAG 2.0/2.1/2.2 A and AA tags on the homepage with the mobile menu closed, and on mobile with the menu open. Automated axe results were empty; this is not a claim of a complete manual WCAG audit.
-- Keyboard Tab and Shift+Tab containment, programmatic focus escape recovery, Escape and summary dismissal, visible focus restoration, anchor-selection focus transfer, and mobile-to-desktop resize focus release.
-- Dialog/modal semantics only while the JS drawer is open, native disclosure semantics when closed, and actual JavaScript-disabled navigation to `#destinations`, `#planner-preview`, and `#concierge-preview`. The no-JS checks verify target focus, viewport position, an unobstructed hit-test, and disclosure reopening after the native toggle sequence.
+- Native non-modal disclosure behavior: focus remains on the summary when opened, Tab and Shift+Tab follow normal order and can leave the panel, Escape and summary dismissal restore the visible toggle, anchor selection transfers focus, and mobile-to-desktop resize releases focus to visible desktop navigation.
+- No dialog/modal semantics are applied to the JS drawer. Actual JavaScript-disabled navigation to `#destinations`, `#planner-preview`, and `#concierge-preview` verifies target focus, normal-flow/static panel geometry, and unobstructed hit-tests. A dedicated no-JS regression moves keyboard focus from the destination to the footer credits summary and its expanded link, checks those subsequent controls, then rechecks the destination after focus has moved away.
 - Rendered-pixel contrast checks for the small champagne label and ivory/80 metadata over all four destination photographs in both desktop and mobile projects. The test hides text only in the test browser, samples the actual image/scrim background, and requires at least **4.5:1** contrast; it does not rely on source metadata or axe alone.
 - Reduced-motion behavior, finite 4800ms hero drift, visible light-header focus indicators, and readable focusable content during reveals.
 - Desktop and mobile hero `currentSrc`, successful image loading, eager/high-priority attributes, exactly one hero image request per page load, and actual element/document bounds.

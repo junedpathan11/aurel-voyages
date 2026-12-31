@@ -1,9 +1,40 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Locator } from "@playwright/test";
 import { expectViewportBounds, mobileMenuPanel, mobileMenuSummary } from "./helpers";
 
 const baseURL = "http://127.0.0.1:3000";
 
-test("mobile drawer traps Tab and Shift+Tab, and Escape restores focus", async (
+async function expectUnobstructed(locator: Locator, block: "start" | "center" = "center") {
+  await locator.evaluate((element, block) => element.scrollIntoView({ block }), block);
+  const result = await locator.evaluate((element, block) => {
+    const visibleRect = Array.from(element.getClientRects()).find(
+      (rect) =>
+        rect.width > 0 &&
+        rect.height > 0 &&
+        rect.bottom > 0 &&
+        rect.top < window.innerHeight,
+    );
+    const rect = visibleRect ?? element.getBoundingClientRect();
+    const x = rect.left + rect.width / 2;
+    const y =
+      block === "start"
+        ? Math.max(1, Math.min(rect.top + 20, window.innerHeight - 1))
+        : Math.max(1, Math.min(rect.top + rect.height / 2, window.innerHeight - 1));
+    const hit = document.elementFromPoint(x, y);
+    return {
+      hitInside: element.contains(hit),
+      hit: hit?.outerHTML.slice(0, 120) ?? null,
+      top: rect.top,
+      bottom: rect.bottom,
+      viewport: window.innerHeight,
+    };
+  }, block);
+  expect(
+    result.hitInside,
+    `expected the element to receive the pointer hit test: ${JSON.stringify(result)}`,
+  ).toBe(true);
+}
+
+test("mobile disclosure allows outside focus and Escape restores the toggle", async (
   { page },
   testInfo,
 ) => {
@@ -18,45 +49,26 @@ test("mobile drawer traps Tab and Shift+Tab, and Escape restores focus", async (
   await expect(details).toHaveAttribute("open", "");
   await expect(summary).toHaveAttribute("aria-expanded", "true");
   await expect(panel).toBeVisible();
-  await expect(panel).toHaveAttribute("role", "dialog");
-  await expect(panel).toHaveAttribute("aria-modal", "true");
-  await expect(links.first()).toBeFocused();
+  await expect(summary).toBeFocused();
+  await expect(panel).not.toHaveAttribute("role", "dialog");
+  await expect(panel).not.toHaveAttribute("aria-modal", "true");
 
+  await page.keyboard.press("Tab");
+  await expect(links.first()).toBeFocused();
   await page.keyboard.press("Shift+Tab");
   await expect(summary).toBeFocused();
-  await page.keyboard.press("Shift+Tab");
-  await expect(links.last()).toBeFocused();
-  await page.keyboard.press("Tab");
-  await expect(summary).toBeFocused();
-  await page.keyboard.press("Tab");
-  await expect(links.first()).toBeFocused();
 
-  // Even a programmatic focus escape cannot leave keyboard focus on the page
-  // underneath the open drawer.
-  await page.getByRole("link", { name: "Aurel Voyages — home" }).evaluate((element) => {
-    (element as HTMLElement).focus({ preventScroll: true });
-  });
+  // This is a non-modal disclosure: keyboard focus can leave the open panel,
+  // and Tab must not pull focus back into it.
+  await page.getByRole("link", { name: "Speak with a concierge" }).focus();
   await page.keyboard.press("Tab");
-  await expect(links.first()).toBeFocused();
+  await expect(page.locator("footer summary")).toBeFocused();
+  expect(await panel.evaluate((element) => element.contains(document.activeElement))).toBe(false);
 
-  for (let index = 0; index < 6; index += 1) await page.keyboard.press("Tab");
-  expect(
-    await page.evaluate(
-      ({ summarySelector, panelSelector }) => {
-        const active = document.activeElement;
-        const summaryElement = document.querySelector(summarySelector);
-        const panelElement = document.querySelector(panelSelector);
-        return active === summaryElement || Boolean(panelElement?.contains(active));
-      },
-      { summarySelector: mobileMenuSummary, panelSelector: mobileMenuPanel },
-    ),
-  ).toBe(true);
-
+  await summary.focus();
   await page.keyboard.press("Escape");
   expect(await details.getAttribute("open")).toBeNull();
   await expect(panel).toBeHidden();
-  await expect(panel).not.toHaveAttribute("role", "dialog");
-  await expect(panel).not.toHaveAttribute("aria-modal", "true");
   await expect(summary).not.toHaveAttribute("aria-expanded", "true");
   await expect(summary).toBeFocused();
 
@@ -70,7 +82,7 @@ test("mobile drawer traps Tab and Shift+Tab, and Escape restores focus", async (
   await expect(summary).toBeFocused();
 });
 
-test("mobile-to-desktop resizing closes the drawer and releases the focus trap", async (
+test("mobile-to-desktop resizing closes the disclosure and releases focus", async (
   { page },
   testInfo,
 ) => {
@@ -81,7 +93,7 @@ test("mobile-to-desktop resizing closes the drawer and releases the focus trap",
   const panel = page.locator(mobileMenuPanel);
 
   await summary.click();
-  await expect(panel.locator("a").first()).toBeFocused();
+  await expect(summary).toBeFocused();
   await page.setViewportSize({ width: 1024, height: 900 });
 
   await expect(details).not.toHaveAttribute("open", "");
@@ -91,7 +103,7 @@ test("mobile-to-desktop resizing closes the drawer and releases the focus trap",
   const desktopLinks = page.locator('nav[aria-label="Primary"] a');
   await expect(desktopLinks.first()).toBeFocused();
 
-  // A queued key event must not be trapped by the now-hidden mobile panel.
+  // A queued key event follows desktop navigation, not the hidden mobile panel.
   await page.keyboard.press("Tab");
   await expect(desktopLinks.nth(1)).toBeFocused();
 });
@@ -112,7 +124,7 @@ test("selecting a mobile anchor closes the drawer and transfers focus", async (
   await expectViewportBounds(page);
 });
 
-test("mobile anchor navigation is unobstructed without JavaScript", async (
+test("mobile anchor navigation keeps the no-JS disclosure in normal flow", async (
   { browser },
   testInfo,
 ) => {
@@ -122,55 +134,115 @@ test("mobile anchor navigation is unobstructed without JavaScript", async (
     reducedMotion: "reduce",
     viewport: { width: 390, height: 844 },
   });
-  const page = await context.newPage();
 
-  for (const [label, hash] of [
-    ["Destinations", "#destinations"],
-    ["Planner", "#planner-preview"],
-    ["Concierge", "#concierge-preview"],
-  ] as const) {
-    await page.goto(`${baseURL}/`);
-    const panel = page.locator(mobileMenuPanel);
-    const summary = page.locator(mobileMenuSummary);
-    const details = page.locator("details").first();
-    await summary.click();
-    await expect(panel).toBeVisible();
-    await panel.locator(`a[href="${hash}"]`).click();
-    await page.waitForURL(new RegExp(`${hash}$`));
-
-    const target = page.locator(hash);
-    await expect(target).toBeFocused();
-    await expect(panel).toBeHidden();
-    const navigation = await target.evaluate((element) => {
-      const rect = element.getBoundingClientRect();
-      const hit = document.elementFromPoint(
-        window.innerWidth / 2,
-        Math.max(1, Math.min(rect.top + 20, window.innerHeight - 1)),
-      );
-      return {
-        top: rect.top,
-        bottom: rect.bottom,
-        viewport: window.innerHeight,
-        targetContainsHit: element.contains(hit),
-      };
-    });
-    expect(navigation.top, `${label} target starts in the viewport`).toBeGreaterThanOrEqual(-1);
-    expect(navigation.top, `${label} target is not below the viewport`).toBeLessThan(
-      navigation.viewport,
-    );
-    expect(navigation.targetContainsHit, `${label} target is not covered by the drawer`).toBe(true);
-
-    // The hash remains set after a native anchor click and the native details
-    // element remains open. Close that disclosure if needed, then reopen it;
-    // focusing the summary must not leave the fallback permanently hidden.
-    if ((await details.getAttribute("open")) !== null) {
+  try {
+    const page = await context.newPage();
+    for (const hash of ["#destinations", "#planner-preview", "#concierge-preview"] as const) {
+      await page.goto(`${baseURL}/`);
+      const panel = page.locator(mobileMenuPanel);
+      const summary = page.locator(mobileMenuSummary);
       await summary.click();
-      await expect(panel).toBeHidden();
+      await expect(panel).toBeVisible();
+      await expect(panel).toHaveCSS("position", "static");
+      await panel.locator(`a[href="${hash}"]`).click();
+      await page.waitForURL(new RegExp(`${hash}$`), { waitUntil: "domcontentloaded" });
+
+      const target = page.locator(hash);
+      await expect(target).toBeFocused();
+      await expectUnobstructed(target, "start");
+      const geometry = await target.evaluate((element) => {
+        const panelElement = document.querySelector("[data-mobile-menu]");
+        return {
+          panelBottom: panelElement?.getBoundingClientRect().bottom ?? Number.POSITIVE_INFINITY,
+          panelPosition: panelElement ? getComputedStyle(panelElement).position : "missing",
+          targetTop: element.getBoundingClientRect().top,
+        };
+      });
+      expect(geometry.panelPosition).toBe("static");
+      expect(geometry.panelBottom).toBeLessThanOrEqual(geometry.targetTop + 1);
     }
-    await summary.click();
-    await expect(panel).toBeVisible();
+
+    // The native details box must not resolve the fallback width against its
+    // own shrink-to-fit box near the desktop breakpoint.
+    for (const width of [600, 767]) {
+      await page.setViewportSize({ width, height: 844 });
+      await page.goto(`${baseURL}/`, { waitUntil: "domcontentloaded" });
+      await page.evaluate(() => document.fonts.ready);
+      const panel = page.locator(mobileMenuPanel);
+      await page.locator(mobileMenuSummary).click();
+      await expect(panel).toBeVisible();
+      const geometry = await panel.evaluate((element) => {
+        const rect = element.getBoundingClientRect();
+        return {
+          left: rect.left,
+          right: rect.right,
+          top: rect.top,
+          position: getComputedStyle(element).position,
+          viewport: window.innerWidth,
+          scrollWidth: document.documentElement.scrollWidth,
+        };
+      });
+      expect(geometry.position).toBe("static");
+      expect(geometry.left).toBe(20);
+      expect(geometry.top).toBe(64);
+      expect(Math.abs(geometry.right - (width - 20))).toBeLessThanOrEqual(1);
+      expect(geometry.scrollWidth).toBeLessThanOrEqual(width + 1);
+      expect(geometry.viewport).toBe(width);
+
+      await panel.locator('a[href="#destinations"]').click();
+      await page.waitForURL(/#destinations$/, { waitUntil: "domcontentloaded" });
+      const target = page.locator("#destinations");
+      await expect(target).toBeFocused();
+      await expect(panel).toHaveCSS("position", "static");
+      await expectUnobstructed(target, "start");
+    }
+  } finally {
+    await context.close();
   }
-  await context.close();
+});
+
+test("no-JS anchor navigation stays unobstructed after keyboard focus moves away", async (
+  { browser },
+  testInfo,
+) => {
+  test.skip(testInfo.project.name !== "chromium-mobile", "Mobile no-JS keyboard audit");
+  const context = await browser.newContext({
+    javaScriptEnabled: false,
+    reducedMotion: "reduce",
+    viewport: { width: 390, height: 844 },
+  });
+
+  try {
+    const page = await context.newPage();
+    await page.goto(`${baseURL}/`);
+    await page.locator(mobileMenuSummary).click();
+    await page.locator(`${mobileMenuPanel} a[href="#destinations"]`).click();
+    await page.waitForURL(/#destinations$/, { waitUntil: "domcontentloaded" });
+
+    const target = page.locator("#destinations");
+    await expect(target).toBeFocused();
+    await expectUnobstructed(target, "start");
+
+    // Tab leaves the destination for the next actual control. The open native
+    // disclosure must not cover either that control or its expanded links.
+    const footerCredits = page.locator("footer details");
+    const footerSummary = footerCredits.locator("summary");
+    await page.keyboard.press("Tab");
+    await expect(footerSummary).toBeFocused();
+    await expectUnobstructed(footerSummary);
+
+    await page.keyboard.press("Enter");
+    const firstCreditLink = footerCredits.locator("a").first();
+    await page.keyboard.press("Tab");
+    await expect(firstCreditLink).toBeFocused();
+    await expectUnobstructed(firstCreditLink);
+
+    // Returning to the destination after focus has moved away must not reveal
+    // the old fixed fallback over its heading or content.
+    await expectUnobstructed(target, "start");
+  } finally {
+    await context.close();
+  }
 });
 
 test("footer credits expose reviewed attribution and Kyoto license terms", async ({ page }) => {

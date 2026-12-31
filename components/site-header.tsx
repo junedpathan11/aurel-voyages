@@ -22,9 +22,6 @@ interface SiteHeaderProps {
   className?: string;
 }
 
-const menuFocusableSelector =
-  'a[href], button:not([disabled]), summary, [tabindex]:not([tabindex="-1"])';
-
 export function SiteHeader({
   links = canonicalNavLinks,
   activeHref,
@@ -35,7 +32,6 @@ export function SiteHeader({
   const menuId = useId();
   const detailsRef = useRef<HTMLDetailsElement>(null);
   const summaryRef = useRef<HTMLElement>(null);
-  const panelRef = useRef<HTMLDivElement>(null);
   const isInverse = variant === "inverse";
 
   const closeMenu = useCallback((restoreFocus = true) => {
@@ -47,13 +43,14 @@ export function SiteHeader({
     }
   }, []);
 
-  // The native details element is the disclosure fallback. With JavaScript,
-  // trap focus only while the mobile drawer is actually visible.
+  // The native details element remains a non-modal disclosure. JavaScript
+  // adds Escape and breakpoint handling without trapping focus or hiding the
+  // rest of the page from assistive technology.
   useEffect(() => {
     if (!menuOpen) return;
 
     const desktopQuery = window.matchMedia("(min-width: 768px)");
-    const mobileQuery = window.matchMedia("(max-width: 767px)");
+    const details = detailsRef.current;
     const focusDesktopNavigation = () => {
       const header = detailsRef.current?.closest("header");
       const desktopLink = header?.querySelector<HTMLElement>('nav[aria-label="Primary"] a[href]');
@@ -74,52 +71,17 @@ export function SiteHeader({
       return;
     }
 
-    const firstLink = panelRef.current?.querySelector<HTMLElement>("a[href]");
-    firstLink?.focus({ preventScroll: true });
-
     const onKeyDown = (event: KeyboardEvent) => {
-      // The breakpoint listener removes the drawer; this guard also prevents
-      // a queued key event from being trapped during the transition.
-      if (!mobileQuery.matches) return;
-      if (event.key === "Escape") {
-        event.preventDefault();
-        closeMenu();
-        return;
-      }
-      if (event.key !== "Tab") return;
-
-      const focusable = [
-        summaryRef.current,
-        ...Array.from(
-          panelRef.current?.querySelectorAll<HTMLElement>(menuFocusableSelector) ?? [],
-        ),
-      ].filter(
-        (element): element is HTMLElement =>
-          element !== null && element.getClientRects().length > 0,
-      );
-
-      if (focusable.length === 0) return;
-      const first = focusable[0]!;
-      const last = focusable[focusable.length - 1]!;
-      const active = document.activeElement as HTMLElement | null;
-
-      if (!active || !focusable.includes(active)) {
-        event.preventDefault();
-        (event.shiftKey ? last : firstLink ?? first).focus();
-      } else if (event.shiftKey && active === first) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && active === last) {
-        event.preventDefault();
-        first.focus();
-      }
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      closeMenu();
     };
 
     desktopQuery.addEventListener("change", handleBreakpoint);
-    document.addEventListener("keydown", onKeyDown);
+    details?.addEventListener("keydown", onKeyDown);
     return () => {
       desktopQuery.removeEventListener("change", handleBreakpoint);
-      document.removeEventListener("keydown", onKeyDown);
+      details?.removeEventListener("keydown", onKeyDown);
     };
   }, [closeMenu, menuOpen]);
 
@@ -138,6 +100,7 @@ export function SiteHeader({
 
   return (
     <header
+      data-site-header={variant}
       className={`${
         isInverse
           ? "on-dark absolute inset-x-0 top-0 z-50 text-ivory"
@@ -167,10 +130,11 @@ export function SiteHeader({
 
         <details
           ref={detailsRef}
+          data-mobile-menu-details
           className="md:hidden"
           onToggle={(event) => {
             const details = event.currentTarget as HTMLDetailsElement;
-            setMenuOpen(details.open && details.getClientRects().length > 0);
+            setMenuOpen(details.open);
           }}
         >
           <summary
@@ -195,13 +159,11 @@ export function SiteHeader({
             </span>
           </summary>
 
+          {/* The fixed utility is the JavaScript enhancement. The no-JS
+              stylesheet in layout.tsx returns this open panel to normal flow. */}
           <div
-            ref={panelRef}
             id={menuId}
             data-mobile-menu
-            role={menuOpen ? "dialog" : undefined}
-            aria-label={menuOpen ? "Mobile navigation" : undefined}
-            aria-modal={menuOpen ? true : undefined}
             className="menu-panel on-dark fixed inset-x-0 bottom-0 top-16 h-auto overflow-y-auto overscroll-contain border-t border-champagne/20 bg-midnight px-5 pb-10 pt-8 text-ivory shadow-2xl md:hidden"
           >
             <div className="mx-auto max-w-[1280px]">
