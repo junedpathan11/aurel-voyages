@@ -45,10 +45,14 @@ export function PreviewSections() {
             A journey shaped <em className="font-normal italic">around you.</em>
           </h2>
           <p className="mt-5 max-w-[62ch] text-[14px] leading-relaxed text-muted">
-            When you are ready, share your journey with a concierge and they will take care
-            of the rest. This preview simply introduces the service — no message is sent, and
-            no real availability or booking is implied by it.
+            Share a demo inquiry for review. This does not send an email, confirm availability
+            or a booking, or promise a concierge response.
           </p>
+          <div className="mt-8">
+            <ButtonLink href="/concierge" variant="primary" arrow>
+              Open concierge form
+            </ButtonLink>
+          </div>
         </div>
       </section>
     </>

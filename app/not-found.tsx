@@ -5,6 +5,8 @@ import { SiteHeader } from "@/components/site-header";
 export const metadata: Metadata = {
   title: "Page not found",
   description: "This Aurel Voyages page does not exist. Return home or browse the destinations.",
+  alternates: { canonical: "/404" },
+  robots: { index: false, follow: false },
 };
 
 /**

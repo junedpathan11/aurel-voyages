@@ -4,6 +4,7 @@ import { DestinationCard } from "@/components/destination-card";
 import { DiscoveryFilters } from "@/components/discovery-filters";
 import { Reveal } from "@/components/reveal";
 import { SiteHeader } from "@/components/site-header";
+import { StructuredData } from "@/components/structured-data";
 import { getDestinations, getDiscoveryCatalog } from "@/lib/data";
 import {
   buildDiscoveryHref,
@@ -12,6 +13,7 @@ import {
   normalizeDiscoveryQuery,
 } from "@/lib/discovery";
 import { countWord } from "@/lib/format";
+import { absoluteSiteUrl, socialMetadata } from "@/lib/seo";
 
 /**
  * Destination discovery is server-rendered from the server-only Prisma catalog
@@ -23,21 +25,31 @@ import { countWord } from "@/lib/format";
  */
 export const revalidate = 3600;
 
-export async function generateMetadata(): Promise<Metadata> {
-  const destinations = await getDestinations();
+interface DestinationsPageProps {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}
+
+export async function generateMetadata({ searchParams }: DestinationsPageProps): Promise<Metadata> {
+  const [destinations, rawParams] = await Promise.all([getDestinations(), searchParams]);
   const totalJourneys = destinations.reduce(
     (sum, destination) => sum + destination.journeyCount,
     0,
   );
   const names = destinations.map((destination) => destination.name).join(", ");
+  const description = `${countWord(destinations.length)} destinations — ${names} — with ${countWord(totalJourneys).toLowerCase()} considered Aurel Voyages journeys between them.`;
+  const filtered = ["q", "region", "style"].some((key) => rawParams[key] !== undefined);
   return {
     title: "Destinations",
-    description: `${countWord(destinations.length)} destinations — ${names} — with ${countWord(totalJourneys).toLowerCase()} considered Aurel Voyages journeys between them.`,
+    description,
+    ...socialMetadata({
+      title: "Destinations — Aurel Voyages",
+      description,
+      path: "/destinations",
+    }),
+    // Filter combinations remain usable, but only the unfiltered collection is
+    // indexed; every filtered URL canonically points to the bare collection.
+    robots: filtered ? { index: false, follow: true } : { index: true, follow: true },
   };
-}
-
-interface DestinationsPageProps {
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }
 
 export default async function DestinationsPage({ searchParams }: DestinationsPageProps) {
@@ -59,9 +71,26 @@ export default async function DestinationsPage({ searchParams }: DestinationsPag
   const resultsLabel = active
     ? `${visible.length} of ${catalog.destinations.length} ${visible.length === 1 ? "destination" : "destinations"}`
     : `${countWord(catalog.destinations.length)} destinations`;
+  const structuredData = {
+    "@context": "https://schema.org",
+    "@type": "ItemList",
+    name: "Aurel Voyages destinations",
+    itemListElement: catalog.destinations.map((destination, index) => ({
+      "@type": "ListItem",
+      position: index + 1,
+      item: {
+        "@type": "Place",
+        name: `${destination.name}, ${destination.country}`,
+        description: destination.tagline,
+        url: absoluteSiteUrl(`/destinations/${destination.slug}`),
+        image: absoluteSiteUrl(destination.image),
+      },
+    })),
+  };
 
   return (
     <>
+      <StructuredData data={structuredData} />
       <SiteHeader variant="default" activeHref="/destinations" />
       <main>
         <section aria-labelledby="destinations-heading" className="bg-ivory pb-24 pt-14 md:pb-32 md:pt-20">

@@ -141,7 +141,7 @@ test("mobile-to-desktop resizing closes the disclosure and releases focus", asyn
   await expect(desktopLinks.nth(1)).toBeFocused();
 });
 
-test("selecting a mobile anchor closes the drawer and transfers focus", async (
+test("selecting mobile concierge closes the drawer and opens the real form", async (
   { page },
   testInfo,
 ) => {
@@ -150,14 +150,15 @@ test("selecting a mobile anchor closes the drawer and transfers focus", async (
   const details = page.locator("details").first();
   await page.locator(mobileMenuSummary).click();
   const panel = page.locator(mobileMenuPanel);
-  await panel.locator('a[href="/#concierge-preview"]').click();
-  await page.waitForURL(/#concierge-preview$/);
+  await panel.locator('a[href="/concierge"]').click();
+  await page.waitForURL(/\/concierge$/);
   expect(await details.getAttribute("open")).toBeNull();
-  await expect(page.locator("#concierge-preview")).toBeFocused();
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("A journey shaped");
+  await expect(page.locator("[data-concierge-form]")).toBeVisible();
   await expectViewportBounds(page);
 });
 
-test("mobile anchor navigation keeps the no-JS disclosure in normal flow", async (
+test("mobile route navigation keeps the no-JS disclosure in normal flow", async (
   { browser },
   testInfo,
 ) => {
@@ -170,52 +171,21 @@ test("mobile anchor navigation keeps the no-JS disclosure in normal flow", async
 
   try {
     const page = await context.newPage();
-    // Destinations and Planner are functional routes; Concierge remains a
-    // homepage preview anchor ("/#concierge-preview").
-    await page.goto(`${baseURL}/`);
-    await page.locator(mobileMenuSummary).click();
-    await expect(
-      page.locator(`${mobileMenuPanel} a[href="/destinations"]`),
-    ).toHaveAttribute("href", "/destinations");
-    await expect(
-      page.locator(`${mobileMenuPanel} a[href="/planner"]`),
-    ).toHaveAttribute("href", "/planner");
-    await page.locator(mobileMenuSummary).click();
-    for (const href of ["/#concierge-preview"] as const) {
-      const hash = href.slice(1);
-      await page.goto(`${baseURL}/`);
-      const panel = page.locator(mobileMenuPanel);
-      const summary = page.locator(mobileMenuSummary);
-      await summary.click();
-      await expect(panel).toBeVisible();
-      await expect(panel).toHaveCSS("position", "static");
-      await panel.locator(`a[href="${href}"]`).click();
-      await page.waitForURL(new RegExp(`${hash}$`), { waitUntil: "domcontentloaded" });
-
-      const target = page.locator(hash);
-      await expect(target).toBeFocused();
-      await expectUnobstructed(target, "start");
-      const geometry = await target.evaluate((element) => {
-        const panelElement = document.querySelector("[data-mobile-menu]");
-        return {
-          panelBottom: panelElement?.getBoundingClientRect().bottom ?? Number.POSITIVE_INFINITY,
-          panelPosition: panelElement ? getComputedStyle(panelElement).position : "missing",
-          targetTop: element.getBoundingClientRect().top,
-        };
-      });
-      expect(geometry.panelPosition).toBe("static");
-      expect(geometry.panelBottom).toBeLessThanOrEqual(geometry.targetTop + 1);
-    }
-
-    // The native details box must not resolve the fallback width against its
-    // own shrink-to-fit box near the desktop breakpoint.
-    for (const width of [600, 767]) {
+    for (const width of [390, 600, 767]) {
       await page.setViewportSize({ width, height: 844 });
       await page.goto(`${baseURL}/`, { waitUntil: "domcontentloaded" });
       await page.evaluate(() => document.fonts.ready);
       const panel = page.locator(mobileMenuPanel);
-      await page.locator(mobileMenuSummary).click();
+      const summary = page.locator(mobileMenuSummary);
+      await expect(
+        page.locator(`${mobileMenuPanel} a[href="/destinations"]`),
+      ).toHaveAttribute("href", "/destinations");
+      await expect(
+        page.locator(`${mobileMenuPanel} a[href="/planner"]`),
+      ).toHaveAttribute("href", "/planner");
+      await summary.click();
       await expect(panel).toBeVisible();
+      await expect(panel).toHaveCSS("position", "static");
       const geometry = await panel.evaluate((element) => {
         const rect = element.getBoundingClientRect();
         return {
@@ -234,12 +204,31 @@ test("mobile anchor navigation keeps the no-JS disclosure in normal flow", async
       expect(geometry.scrollWidth).toBeLessThanOrEqual(width + 1);
       expect(geometry.viewport).toBe(width);
 
-      await panel.locator('a[href="/#concierge-preview"]').click();
-      await page.waitForURL(/#concierge-preview$/, { waitUntil: "domcontentloaded" });
+      await panel.locator('a[href="/concierge"]').click();
+      await page.waitForURL(/\/concierge$/, { waitUntil: "domcontentloaded" });
+      await expect(page.getByRole("heading", { level: 1 })).toContainText("A journey shaped");
+      await expect(page.locator("[data-concierge-form]")).toBeVisible();
+      await expect(panel).toBeHidden();
+      await expectViewportBounds(page);
+
+      // Preserve the old no-JS anchor geometry check independently of the
+      // temporary navigation destination that M4 retired.
+      await page.goto(`${baseURL}/#concierge-preview`, { waitUntil: "domcontentloaded" });
       const target = page.locator("#concierge-preview");
       await expect(target).toBeFocused();
-      await expect(panel).toHaveCSS("position", "static");
       await expectUnobstructed(target, "start");
+      await summary.click();
+      await expect(panel).toBeVisible();
+      const anchorGeometry = await target.evaluate((element) => {
+        const panelElement = document.querySelector("[data-mobile-menu]");
+        return {
+          panelBottom: panelElement?.getBoundingClientRect().bottom ?? Number.POSITIVE_INFINITY,
+          panelPosition: panelElement ? getComputedStyle(panelElement).position : "missing",
+          targetTop: element.getBoundingClientRect().top,
+        };
+      });
+      expect(anchorGeometry.panelPosition).toBe("static");
+      expect(anchorGeometry.panelBottom).toBeLessThanOrEqual(anchorGeometry.targetTop + 1);
     }
   } finally {
     await context.close();
@@ -259,17 +248,21 @@ test("no-JS anchor navigation stays unobstructed after keyboard focus moves away
 
   try {
     const page = await context.newPage();
-    await page.goto(`${baseURL}/`);
-    await page.locator(mobileMenuSummary).click();
-    await page.locator(`${mobileMenuPanel} a[href="/#concierge-preview"]`).click();
-    await page.waitForURL(/#concierge-preview$/, { waitUntil: "domcontentloaded" });
+    // Direct anchor navigation still verifies the preserved homepage preview
+    // target without depending on the old temporary navigation destination.
+    await page.goto(`${baseURL}/#concierge-preview`, { waitUntil: "domcontentloaded" });
 
     const target = page.locator("#concierge-preview");
     await expect(target).toBeFocused();
     await expectUnobstructed(target, "start");
 
-    // Tab leaves the destination for the next actual control. The open native
-    // disclosure must not cover either that control or its expanded links.
+    // The real concierge CTA is the next control after the preserved anchor
+    // target; the footer credits summary follows it. The open native disclosure
+    // must not cover either that control or its expanded links.
+    const conciergeCta = target.locator('a[href="/concierge"]');
+    await page.keyboard.press("Tab");
+    await expect(conciergeCta).toBeFocused();
+    await expectUnobstructed(conciergeCta);
     const footerCredits = page.locator("footer details");
     const footerSummary = footerCredits.locator("summary");
     await page.keyboard.press("Tab");
@@ -306,7 +299,7 @@ test("footer credits expose reviewed attribution and Kyoto license terms", async
   await expect(credits).not.toContainText("independent approval pending");
 });
 
-test("M3 navigation is functional and deferred features stay honest", async (
+test("M4 navigation is functional and demo disclosures stay honest", async (
   { page },
   testInfo,
 ) => {
@@ -332,14 +325,14 @@ test("M3 navigation is functional and deferred features stay honest", async (
     page.getByRole("link", { name: "View this journey" }),
   ).toHaveAttribute("href", "/journeys/amalfi-at-your-own-pace");
 
-  // Hero CTAs: destinations is a real route; concierge stays an honest preview anchor.
+  // Hero CTAs both lead to functional public routes.
   await expect(page.getByRole("link", { name: "Explore destinations" })).toHaveAttribute(
     "href",
     "/destinations",
   );
   await expect(page.getByRole("link", { name: "Speak with a concierge" })).toHaveAttribute(
     "href",
-    "/#concierge-preview",
+    "/concierge",
   );
   await expect(page.locator("#planner-preview")).toHaveAttribute("tabindex", "-1");
   await expect(page.locator("#concierge-preview")).toHaveAttribute("tabindex", "-1");
@@ -347,15 +340,15 @@ test("M3 navigation is functional and deferred features stay honest", async (
   await expect(page.getByText("Four regions", { exact: false })).toHaveCount(0);
   await expect(page.getByText("M1 preview", { exact: false })).toHaveCount(0);
 
-  // Planner is a functional route; the deferred concierge route is not
-  // advertised anywhere on the homepage.
+  // Planner and concierge are functional routes; the old temporary preview
+  // destination is no longer used by homepage CTAs.
   const hrefs = await page.locator("a").evaluateAll((links) =>
     links.map((link) => link.getAttribute("href")),
   );
-  expect(hrefs).not.toContain("/concierge");
   expect(hrefs).toContain("/destinations");
   expect(hrefs).toContain("/planner");
-  expect(hrefs).toContain("/#concierge-preview");
+  expect(hrefs).toContain("/concierge");
+  expect(hrefs).not.toContain("/#concierge-preview");
   await expect(page.locator("#planner-preview")).toContainText("Plan your journey");
   await expect(
     page.locator("#planner-preview a[href='/planner']"),

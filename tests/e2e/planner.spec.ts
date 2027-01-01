@@ -41,7 +41,7 @@ test("planner renders the required headings, empty state and disabled CTA", asyn
   await expect(cta).toHaveText("Request concierge");
   await expect(cta).toBeDisabled();
   await expect(page.locator("main")).toContainText(
-    "Inquiry submission is not available yet",
+    "no itinerary is sent automatically",
   );
   // The disclosure sits beside the CTA on every viewport, and summary
   // changes are announced through a polite live region.
@@ -69,7 +69,7 @@ test("building the canonical itinerary updates totals, pace and persistence", as
     "7 days · 3 destinations · Balanced",
   );
   await expect(page.locator("[data-save-status]")).toHaveText("Saved in this browser");
-  await expect(page.locator("[data-planner-cta]")).toHaveAttribute("href", "/#concierge-preview");
+  await expect(page.locator("[data-planner-cta]")).toHaveAttribute("href", "/concierge");
   await expect(page.locator("[data-planner-cta]")).toBeEnabled();
 
   const stored = await page.evaluate(
@@ -416,7 +416,7 @@ test("storage failures fall back to session-only persistence without crashing", 
   );
 });
 
-test("concierge CTA is disabled when empty and links to the honest preview when valid", async ({
+test("concierge CTA is disabled when empty and opens the real form when valid", async ({
   page,
 }) => {
   await openPlanner(page);
@@ -426,20 +426,16 @@ test("concierge CTA is disabled when empty and links to the honest preview when 
 
   await addDestination(page, "kyoto");
   await expect(cta).toBeEnabled();
-  await expect(cta).toHaveAttribute("href", "/#concierge-preview");
+  await expect(cta).toHaveAttribute("href", "/concierge");
   await expect(page.locator("[data-planner-disclosure]")).toBeVisible();
   await expect(page.locator("[data-planner-disclosure]")).toContainText(
-    "Inquiry submission is not available yet",
+    "no itinerary is sent automatically",
   );
   await cta.click();
-  await page.waitForURL(/\/#concierge-preview$/);
-  await expect(page.getByRole("heading", { level: 1 })).toContainText(
-    "The art of going further.",
-  );
-  await expect(page.locator("#concierge-preview")).toContainText(
-    "share your journey with a concierge",
-  );
-  await expect(page.locator("form")).toHaveCount(0);
+  await page.waitForURL(/\/concierge$/);
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("A journey shaped");
+  await expect(page.locator("[data-concierge-form]")).toBeVisible();
+  expect(new URL(page.url()).search).toBe("");
 });
 
 test("planner passes axe and reduced-motion audits", async ({ page }) => {

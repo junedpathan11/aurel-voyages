@@ -6,7 +6,9 @@ import { ButtonLink } from "@/components/button";
 import { JourneyCard } from "@/components/journey-card";
 import { PageHero } from "@/components/page-hero";
 import { Reveal } from "@/components/reveal";
+import { StructuredData } from "@/components/structured-data";
 import { getDestinationBySlug, getDestinationSlugs } from "@/lib/data";
+import { absoluteSiteUrl, socialMetadata } from "@/lib/seo";
 
 export const revalidate = 3600;
 
@@ -26,11 +28,14 @@ export async function generateMetadata({ params }: DestinationPageProps): Promis
   return {
     title: destination.name,
     description: destination.tagline,
-    openGraph: {
+    ...socialMetadata({
       title: `${destination.name}, ${destination.country} — Aurel Voyages`,
       description: destination.tagline,
-      images: [{ url: destination.image, alt: destination.imageAlt }],
-    },
+      path: `/destinations/${destination.slug}`,
+      image: destination.image,
+      imageAlt: destination.imageAlt,
+    }),
+    robots: { index: true, follow: true },
   };
 }
 
@@ -46,9 +51,37 @@ export default async function DestinationDetailPage({ params }: DestinationPageP
 
   const secondaryImage = destination.secondaryImage;
   const secondaryImageAlt = destination.secondaryImageAlt ?? destination.imageAlt;
+  const structuredData = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Place",
+        name: `${destination.name}, ${destination.country}`,
+        description: destination.description,
+        url: absoluteSiteUrl(`/destinations/${destination.slug}`),
+        image: absoluteSiteUrl(destination.image),
+      },
+      {
+        "@type": "ItemList",
+        name: `Journeys in ${destination.name}`,
+        itemListElement: destination.journeys.map((journey, index) => ({
+          "@type": "ListItem",
+          position: index + 1,
+          item: {
+            "@type": "CreativeWork",
+            name: journey.title,
+            description: journey.summary,
+            url: absoluteSiteUrl(`/journeys/${journey.slug}`),
+            image: absoluteSiteUrl(journey.image),
+          },
+        })),
+      },
+    ],
+  };
 
   return (
     <main>
+      <StructuredData data={structuredData} />
       <PageHero image={destination.image} imageAlt={destination.imageAlt} activeHref="/destinations">
         <Breadcrumbs
           items={[

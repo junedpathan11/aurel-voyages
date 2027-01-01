@@ -9,5 +9,7 @@ export default defineConfig({
   test: {
     environment: "node",
     include: ["tests/unit/**/*.test.ts", "tests/integration/**/*.test.ts"],
+    // Integration files share one ownership-guarded dedicated database.
+    fileParallelism: false,
   },
 });

@@ -80,7 +80,7 @@ export function Hero({ navLinks, activeHref }: HeroProps) {
             Explore destinations
           </ButtonLink>
           <ButtonLink
-            href="/#concierge-preview"
+            href="/concierge"
             variant="text"
             className="font-editorial text-[19px] italic text-ivory decoration-champagne md:text-[21px]"
           >

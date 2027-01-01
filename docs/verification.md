@@ -1,7 +1,71 @@
-# Aurel Voyages — verification records (M3 current; M2 and M1 preserved below)
+# Aurel Voyages — verification records (M4 current; M3 merged; M2/M1 preserved below)
 
 **Date:** 2027-01-01 (UTC)<br>
-**Scope:** M3 implementation candidate on branch `arena/233464b6-aurel-voyages`, based on verified main `40b7d4c8e0719831c1c75c47383ce108cfd0ef4c` (M2 merged via PR #2). This is an implementation report, not independent review or merge approval. The M2 record (including its correction rounds and the independent migration evidence) and the M1 record follow below and are preserved as historical records; where earlier sections describe M3 as absent, the M3 correction record immediately below supersedes them for the current candidate; the original M3 record after it is preserved as the pre-correction historical record.
+**Scope:** M4 implementation candidate on pinned branch `arena/a904818b-aurel-voyages`, based on verified main `b8dbf5764f5a3a2a77858f7f3a34b8f7c7d9628f` (M3 merged via PR #3). M1, M2 and M3 are independently approved and merged. M4 is an implementation report for independent review, not a merge approval, deployment or claim of field performance. The M3 correction record and the original M3/M2/M1 verification records below are preserved as historical records; their candidate-only status statements are superseded only by this current-status header and the merged-status notes in the README/handoff, not rewritten.
+
+---
+
+## M4 verification record — concierge, API, security, SEO and performance (2027-01-01)
+
+**Baseline:** `b8dbf5764f5a3a2a77858f7f3a34b8f7c7d9628f`. **Branch:** `arena/a904818b-aurel-voyages`. The exact candidate head SHA and complete changed-file manifest are recorded in the M4 pull request after the scoped commit. No changes were made to merged `main` or PRs #1–#3; no discretionary GitHub Actions, public deployment or M5 work was performed.
+
+### Implementation and security decisions
+
+- `/concierge` uses the approved editorial/cinematic design with visible labels, inline Zod-backed errors, keyboard focus management, loading/disabled states, duplicate-submit protection and value preservation after recoverable failures. Success says **“Demo inquiry saved for review.”** and explicitly disclaims email delivery, booking confirmation and a concierge response. The honeypot is labelled, visually hidden and skipped by keyboard Tab; it is never stored.
+- Desktop/mobile navigation, homepage, journey details and the populated planner link to the real `/concierge` route. The empty planner CTA remains disabled. Planner state remains browser-local; no itinerary is automatically submitted and no personal information is added to URLs.
+- `POST /api/inquiries` is a dynamic Next.js App Router handler using server-only Prisma and the existing `ConciergeInquiry` model with `RECEIVED` status. It enforces JSON media type, a 16 KiB content-length/stream bound, fatal UTF-8 decoding, strict Zod field lengths/email validation, origin and Fetch Metadata checks, safe generic errors and `no-store`/`noindex` responses. Unsupported media returns `415`; malformed/invalid/origin-rejected input returns `400`; temporary identity/store failures return `503`; unexpected failures return a generic `500`.
+- The normative limiter is **10 attempts per 15-minute epoch-aligned fixed window per normalized trusted client identifier**. Every POST attempt consumes an attempt before parsing/validation, including malformed, invalid, cross-origin and honeypot requests. The tenth is allowed; the eleventh and later attempts receive `429` without an inquiry insert. Windows are half-open `[start, end)`; `Retry-After` is `ceil((windowEnd - now) / 1000)`. A single atomic PostgreSQL `INSERT … ON CONFLICT` upsert is shared across instances. HMAC-SHA256 keys incorporate the normalized identity and window start; only the 64-character key is persisted, never a raw IP. Expired rows are cleaned up after 24 hours. Clock and repositories are injectable.
+- Production identity defaults to Vercel only when `VERCEL=1`, using Vercel-managed forwarding metadata; arbitrary client forwarding headers are not trusted. Missing/untrusted identity, missing/weak `RATE_LIMIT_SECRET`, or an unavailable rate-limit store fails closed. Local/test identity requires explicit `RATE_LIMIT_IDENTITY_MODE=local`; production-mode local use additionally requires `RATE_LIMIT_ALLOW_LOCAL_IDENTITY=1`. The local request-Host origin fallback is restricted to that explicit local/test mode; production origin checks use the configured public origin. No inquiry contents or raw IP addresses are logged, and rate-limited requests are never automatically retried.
+- `NEXT_PUBLIC_SITE_URL` configures `metadataBase` and absolute canonical/Open Graph/Twitter/sitemap/robots URLs without inventing a production domain. Public route metadata is unique; JSON-LD is derived from canonical content and contains no invented offers, prices, availability or ratings. `/design-foundation`, API responses and 404s are excluded from indexing. Filtered discovery URLs remain usable, canonically resolve to `/destinations`, and use `noindex, follow`. Security headers include `nosniff`, `DENY`/`frame-ancestors 'none'`, a strict referrer policy and a permissions policy.
+
+### Final checks (actual results)
+
+| Check | Actual result |
+|---|---|
+| Clean lockfile install | `npm ci --no-audit --no-fund` passed; **516 packages** installed; only the existing `eslint@9.39.2` deprecation warning. |
+| `npm run typecheck` | Passed (`tsc --noEmit`, exit 0). |
+| `npm run lint` | Passed (`eslint .`, no errors or warnings). |
+| `npm run test:unit` | **13 test files passed; 128/128 tests passed.** Includes validation, handler failures/origin/media checks, fixed-window boundaries, identity normalization/HMAC keys, SEO and all M1–M3 suites. |
+| Dedicated real-PostgreSQL integration | With `DATABASE_URL=postgresql://USER:PASSWORD@127.0.0.1:55432/aurel_voyages` and `TEST_DATABASE_URL=postgresql://USER:PASSWORD@127.0.0.1:55432/aurel_test`: **2 files passed; 20/20 tests passed.** The suite refuses a non-dedicated/foreign database and does not drop schemas or tables. |
+| Concurrent cross-instance probe | Twenty requests through separate Prisma/repository instances produced exactly **10 HTTP 201 responses, 10 HTTP 429 responses, 10 inquiry rows and one rate-limit row with count 20**. Exact tenth/eleventh and fixed-window rollover behavior, `Retry-After: 450` at `2027-01-01T00:07:30.100Z`, 24-hour cleanup, dedicated-database guards and HMAC-only persistence were also verified. |
+| Production build | `DATABASE_URL=.../aurel_voyages PRISMA_SCHEMA_ENGINE_BINARY=/bin/true npm run build` passed, including Next.js type checking; **20 routes generated**, all destination/journey SSG routes present and `/api/inquiries` dynamic. No `metadataBase` warning remained. |
+| Full non-evidence Chromium regression | `npx playwright test --grep-invert evidence` against `next start`: **184 test slots; 165 passed, 19 intentionally skipped project gates, 0 failed** (4.1m). Covers concierge/API failures/rate limiting/no automatic retry, navigation/planner integration, axe, keyboard focus, reduced motion, responsive bounds, SEO and metadata. |
+| M4 visual evidence | `npx playwright test tests/e2e/evidence-m4.spec.ts`: **4 slots; 2 passed, 2 intentionally skipped project gates, 0 failed**. Eight PNGs captured at 1440×1000 and 390×844 CSS (2× mobile) for default, validation and success states. |
+| WebKit / Firefox | **Not run and not claimed.** `npx playwright install webkit` was attempted; WebKit 27.2 downloads failed with `ECONNRESET` from both `cdn.playwright.dev` and `playwright.download.prss.microsoft.com`. This remains a disclosed release-matrix gap. |
+
+### Local production Lighthouse laboratory measurements
+
+Lighthouse **13.9.1** was installed only under `/tmp/aurel-lighthouse` as external measurement tooling; it is not an application dependency. The production server was `next start -H 0.0.0.0` on port 3000 with the seeded local PostgreSQL database. Chromium was **158.0.8127.0**, launched with `CHROME_PATH=/tmp/chromium` and `LD_LIBRARY_PATH=/tmp/al2023/lib:/tmp`. Default mobile runs used Lighthouse's 412×823 mobile emulation and simulated throttling (150 ms RTT, 1638.4 kbps throughput, 4× CPU slowdown); desktop preset runs used 1350×940 emulation, 40 ms RTT, 10240 kbps throughput and 1× CPU. These are laboratory measurements, **not field Core Web Vitals**.
+
+| Route / profile | Performance | LCP | CLS | TBT | FCP | Fetch time (UTC) |
+|---|---:|---:|---:|---:|---:|---|
+| `/concierge`, default mobile | **100** | **775.32 ms** (0.8 s) | **0** | 73 ms | 775.32 ms | 2027-01-01T18:23:32.945Z |
+| `/`, default mobile | **99** | **916.826 ms** (0.9 s) | **0** | 137 ms | 916.826 ms | 2027-01-01T18:23:50.275Z |
+| `/concierge`, desktop preset | **100** | **223.258 ms** | **0** | 0 ms | 223.258 ms | 2027-01-01T18:23:57.643Z |
+| `/`, desktop preset | **100** | **264.359 ms** | **0** | 2 ms | 264.359 ms | 2027-01-01T18:24:04.391Z |
+
+All four runs meet the proposed laboratory targets of Performance ≥90, LCP ≤2.5 s and CLS ≤0.1. Raw reports are sandbox-local at `/tmp/aurel-lighthouse/concierge-desktop.json` (default mobile concierge), `home-mobile.json`, `concierge-desktop-profile.json` and `home-desktop.json`; the table above is the committed summary. Reproduce with:
+
+```bash
+npm install --prefix /tmp/aurel-lighthouse --no-audit --no-fund --save-exact lighthouse@13.9.1
+export CHROME_PATH=/tmp/chromium LD_LIBRARY_PATH=/tmp/al2023/lib:/tmp
+LH=/tmp/aurel-lighthouse/node_modules/.bin/lighthouse
+FLAGS='--headless --no-sandbox --disable-gpu --disable-dev-shm-usage'
+$LH 'http://127.0.0.1:3000/concierge' --chrome-flags="$FLAGS" --only-categories=performance --output=json --output-path=/tmp/aurel-lighthouse/concierge-desktop.json --quiet
+$LH 'http://127.0.0.1:3000/' --chrome-flags="$FLAGS" --only-categories=performance --output=json --output-path=/tmp/aurel-lighthouse/home-mobile.json --quiet
+$LH 'http://127.0.0.1:3000/concierge' --preset=desktop --chrome-flags="$FLAGS" --only-categories=performance --output=json --output-path=/tmp/aurel-lighthouse/concierge-desktop-profile.json --quiet
+$LH 'http://127.0.0.1:3000/' --preset=desktop --chrome-flags="$FLAGS" --only-categories=performance --output=json --output-path=/tmp/aurel-lighthouse/home-desktop.json --quiet
+```
+
+### Visual evidence and limitations
+
+- `evidence/m4-desktop-concierge.png` and `evidence/m4-desktop-concierge-full.png` — default desktop form and full page.
+- `evidence/m4-desktop-concierge-validation.png` — visible inline validation and focus.
+- `evidence/m4-desktop-concierge-success.png` — explicit demo-saved success state.
+- `evidence/m4-mobile-concierge.png` and `evidence/m4-mobile-concierge-full.png` — default mobile form and full page (780×1688 and 780×4380 PNGs).
+- `evidence/m4-mobile-concierge-validation.png` and `evidence/m4-mobile-concierge-success.png` — mobile validation and success states (780×1688).
+
+Environment: Node.js **v22.22.3**, npm **10.9.8**, Next.js **15.5.31**, React **19.3.1**, Prisma **7.10.1**, PostgreSQL **19.0** embedded locally on port 55432, Chromium **158.0.8127.0**. The committed migration was applied directly with its SQL because the sandbox could not download Prisma's native schema engine; genuine `prisma migrate deploy` is not claimed in this sandbox. No schema or migration history was changed for M4, and the independently recorded M2 migration evidence remains historical. Automated axe/keyboard/no-JS checks do not replace a manual accessibility audit. No WebKit smoke, field CWV measurement, public deployment or discretionary CI result is claimed.
 
 ---
 
