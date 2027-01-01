@@ -45,8 +45,9 @@ export function PreviewSections() {
             A journey shaped <em className="font-normal italic">around you.</em>
           </h2>
           <p className="mt-5 max-w-[62ch] text-[14px] leading-relaxed text-muted">
-            Concierge requests arrive in M4. No message is sent and no real availability or
-            booking is implied by this preview.
+            When you are ready, share your journey with a concierge and they will take care
+            of the rest. This preview simply introduces the service — no message is sent, and
+            no real availability or booking is implied by it.
           </p>
         </div>
       </section>

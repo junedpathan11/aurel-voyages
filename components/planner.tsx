@@ -17,6 +17,7 @@ import {
   incrementStopDays,
   moveStop,
   removeStop,
+  totalDays,
   type MoveDirection,
   type PlannerCatalogDestination,
   type PlannerOperationResult,
@@ -237,7 +238,7 @@ export function Planner({ catalog }: PlannerProps) {
   };
 
   const handleMove = (index: number, direction: MoveDirection) => {
-    const moved = state.stops[index + direction];
+    const moved = state.stops[index];
     if (!moved) return;
     focusIntentRef.current = {
       destinationId: moved.destinationId,
@@ -260,7 +261,7 @@ export function Planner({ catalog }: PlannerProps) {
 
   return (
     <div className="grid gap-10 md:grid-cols-12 md:items-start md:gap-8 lg:gap-12">
-      <div className="min-w-0 pb-[240px] md:col-span-7 md:pb-0 lg:col-span-8">
+      <div className="min-w-0 pb-[300px] md:col-span-7 md:pb-0 lg:col-span-8">
         <section aria-labelledby="add-destination-heading" className="rounded-[12px] border border-charcoal/15 bg-sand/60 p-6 md:p-8">
           <p className="eyebrow text-gold-text">Begin</p>
           <h2 id="add-destination-heading" className="font-editorial mt-3 text-[28px] leading-[1.15] text-charcoal md:text-[32px]">
@@ -352,13 +353,13 @@ export function Planner({ catalog }: PlannerProps) {
                 const panelId = `${panelIdPrefix}-${stop.destinationId}`;
                 const minusDisabled = !canDecrementDays(state.stops, index);
                 const plusDisabled = !canIncrementDays(state.stops, index);
-                const limitNote = !minusDisabled
-                  ? null
-                  : plusDisabled
-                    ? stop.days >= MAX_DAYS
-                      ? `Maximum ${MAX_DAYS} days per stay.`
-                      : `${MAX_TOTAL_DAYS}-day itinerary maximum reached.`
-                    : `Minimum ${MIN_DAYS} day.`;
+                const limitNotes: string[] = [];
+                if (stop.days <= MIN_DAYS) limitNotes.push(`Minimum ${MIN_DAYS} day.`);
+                if (stop.days >= MAX_DAYS) limitNotes.push(`Maximum ${MAX_DAYS} days per stay.`);
+                if (plusDisabled && totalDays(state.stops) >= MAX_TOTAL_DAYS) {
+                  limitNotes.push(`${MAX_TOTAL_DAYS}-day itinerary maximum reached.`);
+                }
+                const limitNote = limitNotes.length > 0 ? limitNotes.join(" ") : null;
 
                 return (
                   <li
@@ -378,7 +379,7 @@ export function Planner({ catalog }: PlannerProps) {
                           aria-expanded={expanded}
                           aria-controls={panelId}
                           onClick={() => setExpandedId(expanded ? null : stop.destinationId)}
-                          className="flex min-h-[48px] w-full items-center justify-between gap-3 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-text"
+                          className="flex min-h-[52px] w-full items-center justify-between gap-3 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-text"
                         >
                           <span className="font-editorial text-[24px] leading-[1.15] text-charcoal">
                             {name}, {country}
@@ -426,7 +427,7 @@ export function Planner({ catalog }: PlannerProps) {
                             aria-label={`Decrease days for ${name}`}
                             disabled={minusDisabled}
                             onClick={() => handleDays(index, -1)}
-                            className="inline-flex min-h-[48px] min-w-[48px] items-center justify-center rounded-l-[4px] text-[20px] text-charcoal transition-colors hover:bg-sand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-text disabled:cursor-not-allowed disabled:opacity-40 motion-reduce:transition-none"
+                            className="inline-flex min-h-[52px] min-w-[48px] items-center justify-center rounded-l-[4px] md:min-h-[48px] text-[20px] text-charcoal transition-colors hover:bg-sand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-text disabled:cursor-not-allowed disabled:opacity-40 motion-reduce:transition-none"
                           >
                             <span aria-hidden="true">−</span>
                           </button>
@@ -442,7 +443,7 @@ export function Planner({ catalog }: PlannerProps) {
                             aria-label={`Increase days for ${name}`}
                             disabled={plusDisabled}
                             onClick={() => handleDays(index, 1)}
-                            className="inline-flex min-h-[48px] min-w-[48px] items-center justify-center rounded-r-[4px] text-[20px] text-charcoal transition-colors hover:bg-sand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-text disabled:cursor-not-allowed disabled:opacity-40 motion-reduce:transition-none"
+                            className="inline-flex min-h-[52px] min-w-[48px] items-center justify-center rounded-r-[4px] md:min-h-[48px] text-[20px] text-charcoal transition-colors hover:bg-sand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-text disabled:cursor-not-allowed disabled:opacity-40 motion-reduce:transition-none"
                           >
                             <span aria-hidden="true">+</span>
                           </button>
@@ -454,7 +455,7 @@ export function Planner({ catalog }: PlannerProps) {
                             data-stop-control="move-up"
                             disabled={index === 0}
                             onClick={() => handleMove(index, -1)}
-                            className="inline-flex min-h-[48px] items-center rounded-[4px] border border-charcoal/25 px-4 text-[13px] font-medium text-charcoal transition-colors hover:border-charcoal/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-text disabled:cursor-not-allowed disabled:opacity-40 motion-reduce:transition-none"
+                            className="inline-flex min-h-[52px] items-center rounded-[4px] border border-charcoal/25 px-4 md:min-h-[48px] text-[13px] font-medium text-charcoal transition-colors hover:border-charcoal/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-text disabled:cursor-not-allowed disabled:opacity-40 motion-reduce:transition-none"
                           >
                             Move up<span className="sr-only"> {name}</span>
                           </button>
@@ -463,7 +464,7 @@ export function Planner({ catalog }: PlannerProps) {
                             data-stop-control="move-down"
                             disabled={index === state.stops.length - 1}
                             onClick={() => handleMove(index, 1)}
-                            className="inline-flex min-h-[48px] items-center rounded-[4px] border border-charcoal/25 px-4 text-[13px] font-medium text-charcoal transition-colors hover:border-charcoal/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-text disabled:cursor-not-allowed disabled:opacity-40 motion-reduce:transition-none"
+                            className="inline-flex min-h-[52px] items-center rounded-[4px] border border-charcoal/25 px-4 md:min-h-[48px] text-[13px] font-medium text-charcoal transition-colors hover:border-charcoal/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-text disabled:cursor-not-allowed disabled:opacity-40 motion-reduce:transition-none"
                           >
                             Move down<span className="sr-only"> {name}</span>
                           </button>
@@ -471,14 +472,14 @@ export function Planner({ catalog }: PlannerProps) {
                             type="button"
                             data-stop-control="remove"
                             onClick={() => handleRemove(index)}
-                            className="inline-flex min-h-[48px] items-center rounded-[4px] border border-error/40 px-4 text-[13px] font-medium text-error transition-colors hover:bg-error/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-text motion-reduce:transition-none"
+                            className="inline-flex min-h-[52px] items-center rounded-[4px] border border-error/40 px-4 md:min-h-[48px] text-[13px] font-medium text-error transition-colors hover:bg-error/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold-text motion-reduce:transition-none"
                           >
                             Remove<span className="sr-only"> {name}</span>
                           </button>
                         </div>
                       </div>
                       {limitNote ? (
-                        <p className="mt-3 text-[12px] leading-relaxed text-muted">{limitNote}</p>
+                        <p data-limit-note className="mt-3 text-[12px] leading-relaxed text-muted">{limitNote}</p>
                       ) : null}
                     </div>
                   </li>
@@ -511,6 +512,9 @@ export function Planner({ catalog }: PlannerProps) {
 
           <p
             data-planner-summary
+            role="status"
+            aria-live="polite"
+            aria-atomic="true"
             className="font-editorial mt-2 text-[22px] leading-[1.2] text-ivory md:mt-5 md:text-[30px]"
           >
             {summary.text}
@@ -566,7 +570,10 @@ export function Planner({ catalog }: PlannerProps) {
                 Request concierge
               </Button>
             )}
-            <p className="mt-2 hidden text-[12px] leading-relaxed text-ivory/80 md:block">
+            <p
+              data-planner-disclosure
+              className="mt-2 text-[12px] leading-relaxed text-ivory/80"
+            >
               Inquiry submission is not available yet. Request concierge opens the concierge
               preview on the homepage; no itinerary is sent.
             </p>

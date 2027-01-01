@@ -216,10 +216,18 @@ describe("persisted state validation", () => {
     expect(parsePersistedPlanner(raw, CATALOG)).toEqual({ status: "restored", stops: canonical });
   });
 
-  it("treats absent or empty storage as a clean empty itinerary", () => {
+  it("treats only missing storage as a clean empty itinerary", () => {
     expect(parsePersistedPlanner(null, CATALOG).status).toBe("empty");
-    expect(parsePersistedPlanner("", CATALOG).status).toBe("empty");
     expect(parsePersistedPlanner(undefined, CATALOG).status).toBe("empty");
+  });
+
+  it("treats an existing empty string as invalid JSON, not absent storage", () => {
+    const result = parsePersistedPlanner("", CATALOG);
+    expect(result.status).toBe("invalid");
+    expect(result.stops).toEqual([]);
+    if (result.status === "invalid") {
+      expect(result.reason).toContain("could not be read");
+    }
   });
 
   it("rejects malformed JSON and unrecognised versions", () => {

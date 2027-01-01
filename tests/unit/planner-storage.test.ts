@@ -57,6 +57,7 @@ describe("planner storage read boundary", () => {
 
   it("rejects invalid payloads, recovers empty and clears the bad key", () => {
     const payloads = [
+      "",
       "{not json",
       JSON.stringify({ version: 9, stops: [] }),
       JSON.stringify({ version: 1, stops: [{ destinationId: "atlantis", days: 2 }] }),
@@ -79,6 +80,15 @@ describe("planner storage read boundary", () => {
       expect(result.message).toBeTruthy();
       expect(map.has(KEY)).toBe(false);
     }
+  });
+
+  it("treats an existing empty-string value as invalid and clears it", () => {
+    const { storage, map } = memoryStorage("");
+    const result = readPersistedPlanner(storage, KEY, CATALOG);
+    expect(result.status).toBe("invalid");
+    expect(result.stops).toEqual([]);
+    expect(result.message).toContain("could not be read");
+    expect(map.has(KEY)).toBe(false);
   });
 
   it("reports storage unavailability when getItem throws", () => {

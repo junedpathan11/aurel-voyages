@@ -137,8 +137,8 @@ test("every journey detail renders directly with ordered day-by-day itinerary", 
       .first();
     await expect(destinationLink).toHaveAttribute("href", `/destinations/${journey.destinationSlug}`);
 
-    // Honest concierge preview: no form is submitted from this page in M2.
-    await expect(page.locator("#concierge-preview")).toContainText("Concierge requests arrive in M4");
+    // Honest concierge preview: no form is submitted from this page.
+    await expect(page.locator("#concierge-preview")).toContainText("This preview sends nothing");
     await expect(page.locator("form")).toHaveCount(0);
     await expectViewportBounds(page);
   }

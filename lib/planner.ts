@@ -147,7 +147,10 @@ export function parsePersistedPlanner(
   raw: string | null | undefined,
   catalog: readonly PlannerCatalogDestination[],
 ): PersistedPlanner {
-  if (raw === null || raw === undefined || raw === "") {
+  // Only genuinely missing storage (null/undefined) means "no saved
+  // itinerary". An existing empty string is a corrupted payload: JSON.parse
+  // below rejects it and the caller recovers with a restoration message.
+  if (raw === null || raw === undefined) {
     return { status: "empty", stops: [] };
   }
   let parsed: unknown;

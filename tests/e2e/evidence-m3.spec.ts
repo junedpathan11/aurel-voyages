@@ -89,6 +89,21 @@ test("desktop M3 discovery and planner evidence at 1440 x 1000", async ({ page }
   await page.screenshot({ path: "evidence/m3-desktop-planner-canonical-full.png", fullPage: true });
   await expectViewportBounds(page);
 
+  // Reorder focus: moving Kyoto down keeps focus on Kyoto's own control.
+  await page.keyboard.press("Tab");
+  const kyotoDown = page.locator('[data-planner-stop="kyoto"] [data-stop-control="move-down"]');
+  await kyotoDown.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("[data-planner-timeline] > li").first()).toHaveAttribute(
+    "data-planner-stop",
+    "rajasthan",
+  );
+  await focusShot(
+    page,
+    page.locator('[data-planner-stop="kyoto"]'),
+    "evidence/m3-desktop-planner-reorder-focus.png",
+  );
+
   // Visible keyboard focus on a duration control.
   const plus = page.locator('[data-planner-stop="amalfi-coast"] [data-stop-control="plus"]');
   await page.keyboard.press("Tab");
@@ -129,6 +144,11 @@ test("mobile M3 discovery and planner evidence at 390 x 844", async ({ page }, t
   await page.screenshot({ path: "evidence/m3-mobile-destinations-filtered.png" });
   await expectViewportBounds(page);
 
+  await settle(page, "/destinations?q=atlantis");
+  await expect(page.locator("[data-discovery-empty]")).toBeVisible();
+  await page.screenshot({ path: "evidence/m3-mobile-destinations-empty.png" });
+  await expectViewportBounds(page);
+
   await settle(page, "/planner");
   await expect(page.locator("[data-planner-empty]")).toBeVisible();
   await page.screenshot({ path: "evidence/m3-mobile-planner-empty.png" });
@@ -145,9 +165,30 @@ test("mobile M3 discovery and planner evidence at 390 x 844", async ({ page }, t
   await page.screenshot({ path: "evidence/m3-mobile-planner-canonical-full.png", fullPage: true });
   await expectViewportBounds(page);
 
+  // Reorder focus: Kyoto stays expanded and focused after moving down.
+  await page.keyboard.press("Tab");
+  const kyotoToggle = page.locator('[data-planner-stop="kyoto"] [data-stop-control="toggle"]');
+  if ((await kyotoToggle.getAttribute("aria-expanded")) === "false") {
+    await kyotoToggle.click();
+  }
+  const kyotoDown = page.locator('[data-planner-stop="kyoto"] [data-stop-control="move-down"]');
+  await kyotoDown.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("[data-planner-timeline] > li").first()).toHaveAttribute(
+    "data-planner-stop",
+    "rajasthan",
+  );
+  await focusShot(
+    page,
+    page.locator('[data-planner-stop="kyoto"]'),
+    "evidence/m3-mobile-planner-reorder-focus.png",
+  );
+
   // Expanded stop card with the sticky summary visible in the same viewport.
   const toggle = page.locator('[data-planner-stop="kyoto"] [data-stop-control="toggle"]');
-  await toggle.click();
+  if ((await toggle.getAttribute("aria-expanded")) === "false") {
+    await toggle.click();
+  }
   await expect(toggle).toHaveAttribute("aria-expanded", "true");
   await page.locator('[data-planner-stop="kyoto"]').scrollIntoViewIfNeeded();
   await page.waitForTimeout(300);

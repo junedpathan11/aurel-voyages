@@ -192,3 +192,208 @@ test("discovery stays within the viewport at every required width", async ({ pag
     await expectViewportBounds(page);
   }
 });
+
+/**
+ * Hold every RSC navigation response for /destinations until released, so
+ * interactions happen deterministically while a server response is still in
+ * flight — no timing luck and no delays between interactions.
+ */
+async function holdNavigationResponses(page: Page) {
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const responses: string[] = [];
+  await page.route("**/destinations*", async (route) => {
+    const request = route.request();
+    const isRsc = Boolean(request.headers().rsc) || request.url().includes("_rsc=");
+    if (isRsc) {
+      responses.push(request.url());
+      await gate;
+    }
+    await route.continue();
+  });
+  return { release, responses };
+}
+
+test("typing a search then immediately selecting a Region preserves both", async ({ page }) => {
+  await page.goto("/destinations");
+  const held = await holdNavigationResponses(page);
+
+  const search = page.getByRole("searchbox");
+  await search.fill("kyoto");
+  // No wait for the debounced search navigation: click while it is pending
+  // and while its server response is held in flight.
+  await page.locator('[data-region-chip="Asia"]').click();
+  held.release();
+
+  await page.waitForURL(/q=kyoto&region=Asia/);
+  await expect(search).toHaveValue("kyoto");
+  await expect(page.locator('[data-region-chip="Asia"]')).toHaveAttribute("aria-pressed", "true");
+  await expect(visibleCards(page)).toHaveCount(1);
+  await expect(page.locator('[data-destination-card="kyoto"]')).toBeVisible();
+});
+
+test("rapid successive facet selections accumulate instead of overwriting each other", async ({
+  page,
+}) => {
+  await page.goto("/destinations");
+  const held = await holdNavigationResponses(page);
+
+  await page.locator('[data-region-chip="Asia"]').click();
+  await page.locator('[data-style-chip="Coastal"]').click();
+  await page.locator('[data-region-chip="Europe"]').click();
+  held.release();
+
+  await page.waitForURL(/region=Asia%2CEurope&style=Coastal|region=Europe%2CAsia&style=Coastal/);
+  await expect(page.locator('[data-region-chip="Asia"]')).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator('[data-region-chip="Europe"]')).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(page.locator('[data-style-chip="Coastal"]')).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(page.getByRole("searchbox")).toHaveValue("");
+  await expect(visibleCards(page)).toHaveCount(2);
+  await expect(page.locator('[data-destination-card="kyoto"]')).toBeVisible();
+  await expect(page.locator('[data-destination-card="amalfi-coast"]')).toBeVisible();
+});
+
+test("a held earlier search response does not overwrite newer typing", async ({ page }) => {
+  await page.goto("/destinations");
+  const held = await holdNavigationResponses(page);
+  const search = page.getByRole("searchbox");
+
+  await search.fill("kyoto");
+  // Wait until the debounced navigation is actually in flight (held), then
+  // type more before releasing its response.
+  await expect.poll(() => held.responses.length).toBeGreaterThanOrEqual(1);
+  await search.pressSequentially("x");
+  await expect(search).toHaveValue("kyotox");
+
+  held.release();
+  // The stale q=kyoto response lands now; the newer input must survive it.
+  await expect(search).toHaveValue("kyotox");
+  await page.waitForURL(/q=kyotox/);
+  await expect(search).toHaveValue("kyotox");
+  await expect(visibleCards(page)).toHaveCount(0);
+  await expect(page.locator("[data-discovery-empty]")).toBeVisible();
+});
+
+test("Clear filters cancels a pending debounced search instead of resurrecting it", async ({
+  page,
+}) => {
+  await page.goto("/destinations?region=Asia");
+  await expect(visibleCards(page)).toHaveCount(2);
+  const search = page.getByRole("searchbox");
+
+  await search.fill("kyoto");
+  // Click Clear immediately, while the typed search is still only pending.
+  await page.locator("[data-clear-filters]").click();
+  await page.waitForURL(/\/destinations$/);
+  await expect(search).toHaveValue("");
+  await expect(page.locator('[data-region-chip="Asia"]')).toHaveAttribute(
+    "aria-pressed",
+    "false",
+  );
+  await expect(visibleCards(page)).toHaveCount(4);
+
+  // Wait past the debounce window: the cancelled search must not reappear.
+  await page.waitForTimeout(400);
+  await expect(page).toHaveURL(/\/destinations$/);
+  await expect(search).toHaveValue("");
+  await expect(visibleCards(page)).toHaveCount(4);
+});
+
+test("browser back cancels a pending search and forward restores committed state", async ({
+  page,
+}) => {
+  await openDestinations(page);
+  await page.locator('[data-region-chip="Europe"]').click();
+  await page.waitForURL(/[?&]region=Europe/);
+  await expect(visibleCards(page)).toHaveCount(1);
+
+  const search = page.getByRole("searchbox");
+  await search.fill("kyoto");
+
+  await page.goBack();
+  await expect(page).toHaveURL(/\/destinations$/);
+  await expect(search).toHaveValue("");
+  await expect(page.locator('[data-region-chip="Europe"]')).toHaveAttribute(
+    "aria-pressed",
+    "false",
+  );
+  await expect(visibleCards(page)).toHaveCount(4);
+
+  // Past the debounce window the cancelled typing must not reappear.
+  await page.waitForTimeout(400);
+  await expect(page).toHaveURL(/\/destinations$/);
+  await expect(search).toHaveValue("");
+
+  await page.goForward();
+  await expect(page).toHaveURL(/[?&]region=Europe/);
+  await expect(search).toHaveValue("");
+  await expect(page.locator('[data-region-chip="Europe"]')).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(visibleCards(page)).toHaveCount(1);
+  await expect(page.locator('[data-destination-card="amalfi-coast"]')).toBeVisible();
+});
+
+test("mobile filter chips are 52px tall and focus outlines are not clipped by their containers", async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== "chromium-mobile", "Mobile chip audit");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openDestinations(page);
+
+  const search = page.getByRole("searchbox");
+  await search.focus();
+  await page.keyboard.press("Tab");
+  const asia = page.locator('[data-region-chip="Asia"]');
+  await expect(asia).toBeFocused();
+
+  async function outlineGeometry(chip: ReturnType<typeof page.locator>) {
+    return chip.evaluate((element) => {
+      const container = element.closest<HTMLElement>("[data-scroll-container]");
+      const chipRect = element.getBoundingClientRect();
+      const box = container?.getBoundingClientRect();
+      return {
+        height: chipRect.height,
+        outlineWidth: getComputedStyle(element).outlineWidth,
+        outlineOffset: getComputedStyle(element).outlineOffset,
+        focusVisible: element.matches(":focus-visible"),
+        topGap: box ? chipRect.top - box.top : -1,
+        bottomGap: box ? box.bottom - chipRect.bottom : -1,
+        leftGap: box ? chipRect.left - box.left : -1,
+        rightGap: box ? box.right - chipRect.right : -1,
+      };
+    });
+  }
+
+  const asiaGeometry = await outlineGeometry(asia);
+  expect(asiaGeometry.height).toBeGreaterThanOrEqual(52);
+  expect(asiaGeometry.focusVisible).toBe(true);
+  expect(asiaGeometry.outlineWidth).toBe("2px");
+  expect(asiaGeometry.outlineOffset).toBe("2px");
+  // 2px outline at 2px offset needs 4px of clearance inside the container.
+  expect(asiaGeometry.topGap).toBeGreaterThanOrEqual(4);
+  expect(asiaGeometry.bottomGap).toBeGreaterThanOrEqual(4);
+
+  // Tab to the last Style chip (the container scrolls; outline stays inside).
+  for (let tab = 0; tab < 7; tab += 1) {
+    await page.keyboard.press("Tab");
+  }
+  const nature = page.locator('[data-style-chip="Nature"]');
+  await expect(nature).toBeFocused();
+  const natureGeometry = await outlineGeometry(nature);
+  expect(natureGeometry.height).toBeGreaterThanOrEqual(52);
+  expect(natureGeometry.focusVisible).toBe(true);
+  expect(natureGeometry.rightGap).toBeGreaterThanOrEqual(4);
+  expect(natureGeometry.topGap).toBeGreaterThanOrEqual(4);
+  expect(natureGeometry.bottomGap).toBeGreaterThanOrEqual(4);
+  await expectViewportBounds(page);
+});
