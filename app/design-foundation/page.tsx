@@ -3,7 +3,7 @@ import { SiteHeader, type NavLink } from "@/components/site-header";
 
 const reviewNavLinks: readonly NavLink[] = [
   { label: "Destinations", href: "/#destinations" },
-  { label: "Planner", href: "/#planner-preview" },
+  { label: "Planner", href: "/planner" },
   { label: "Concierge", href: "/#concierge-preview" },
 ] as const;
 

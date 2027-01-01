@@ -217,7 +217,7 @@ test("mobile disclosure reaches destinations and homepage anchors from a detail 
     anchors.map((anchor) => anchor.getAttribute("href")),
   );
   expect(hrefs).toContain("/destinations");
-  expect(hrefs).toContain("/#planner-preview");
+  expect(hrefs).toContain("/planner");
   expect(hrefs).toContain("/#concierge-preview");
 
   // Keyboard path: Tab from the summary lands on the first panel link.
@@ -230,14 +230,14 @@ test("mobile disclosure reaches destinations and homepage anchors from a detail 
   expect(await details.getAttribute("open")).toBeNull();
   await expect(panel).toBeHidden();
 
-  // Cross-page anchor: Planner takes the visitor to the homepage preview,
+  // Cross-page anchor: Concierge takes the visitor to the homepage preview,
   // closes the drawer, and transfers focus to the target section.
   await summary.click();
   await expect(panel).toBeVisible();
-  await panel.locator('a[href="/#planner-preview"]').click();
-  await page.waitForURL(/#planner-preview$/);
+  await panel.locator('a[href="/#concierge-preview"]').click();
+  await page.waitForURL(/#concierge-preview$/);
   expect(await page.locator("details").first().getAttribute("open")).toBeNull();
-  await expect(page.locator("#planner-preview")).toBeFocused();
+  await expect(page.locator("#concierge-preview")).toBeFocused();
   await expectViewportBounds(page);
 
   // Destinations from a detail page reaches the listing route.

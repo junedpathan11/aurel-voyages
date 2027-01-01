@@ -7,7 +7,8 @@ import { getDestinations, getFeaturedJourney } from "@/lib/data";
 /**
  * Homepage (M2): cinematic hero retained from M1; destination collection and
  * featured journey are server-rendered from PostgreSQL via `lib/data.ts`.
- * Planner/concierge remain honest homepage preview sections (M3/M4).
+ * The planner is a functional M3 route; the concierge preview remains an
+ * honest homepage section until M4.
  */
 export const revalidate = 3600;
 

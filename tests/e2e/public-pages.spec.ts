@@ -44,7 +44,7 @@ test("homepage destination cards and featured journey are functional database li
   );
 });
 
-test("destination listing renders four canonical cards without filter controls (M3 scope)", async ({
+test("destination listing renders four canonical cards with functional discovery controls", async ({
   page,
 }, testInfo) => {
   await page.goto("/destinations");
@@ -55,11 +55,10 @@ test("destination listing renders four canonical cards without filter controls (
       page.locator(`[data-destination-card="${destination.slug}"]`),
     ).toContainText(destination.name);
   }
-  // M2 must not introduce nonfunctional search/filter controls.
-  await expect(page.getByRole("searchbox")).toHaveCount(0);
-  await expect(page.getByRole("textbox")).toHaveCount(0);
-  await expect(page.getByRole("combobox")).toHaveCount(0);
-  await expect(page.getByRole("button", { name: /filter/i })).toHaveCount(0);
+  await expect(page.getByRole("searchbox")).toBeVisible();
+  await expect(page.locator("[data-region-chip]")).toHaveCount(3);
+  await expect(page.locator("[data-style-chip]")).toHaveCount(5);
+  await expect(page.locator("[data-results-count]")).toContainText("Four destinations");
 
   // Desktop nav marks Destinations current on the listing page. (The
   // desktop nav is hidden in the mobile project, where role queries do
@@ -214,7 +213,7 @@ test("public routes respect viewport bounds at all reference widths", async ({ p
       "/destinations/kyoto",
       "/journeys/amalfi-at-your-own-pace",
     ]) {
-      await page.goto(route);
+      await page.goto(route, { waitUntil: "domcontentloaded" });
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
       await expectViewportBounds(page);
     }

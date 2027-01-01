@@ -187,6 +187,17 @@ summary::-webkit-details-marker {
   animation: menuReveal 220ms var(--ease-editorial) both;
 }
 
+/* Sticky mobile planner summary respects safe-area insets. */
+.planner-summary-card {
+  padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 12px);
+}
+
+@media (min-width: 768px) {
+  .planner-summary-card {
+    padding-bottom: 32px;
+  }
+}
+
 /* Restrained image zoom on editorial cards */
 .destination-photo {
   transition: transform 600ms var(--ease-editorial);

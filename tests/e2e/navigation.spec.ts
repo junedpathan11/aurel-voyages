@@ -150,10 +150,10 @@ test("selecting a mobile anchor closes the drawer and transfers focus", async (
   const details = page.locator("details").first();
   await page.locator(mobileMenuSummary).click();
   const panel = page.locator(mobileMenuPanel);
-  await panel.locator('a[href="/#planner-preview"]').click();
-  await page.waitForURL(/#planner-preview$/);
+  await panel.locator('a[href="/#concierge-preview"]').click();
+  await page.waitForURL(/#concierge-preview$/);
   expect(await details.getAttribute("open")).toBeNull();
-  await expect(page.locator("#planner-preview")).toBeFocused();
+  await expect(page.locator("#concierge-preview")).toBeFocused();
   await expectViewportBounds(page);
 });
 
@@ -170,15 +170,18 @@ test("mobile anchor navigation keeps the no-JS disclosure in normal flow", async
 
   try {
     const page = await context.newPage();
-    // Destinations is a functional M2 route; Planner/Concierge remain
-    // homepage preview anchors ("/#...") by design.
+    // Destinations and Planner are functional routes; Concierge remains a
+    // homepage preview anchor ("/#concierge-preview").
     await page.goto(`${baseURL}/`);
     await page.locator(mobileMenuSummary).click();
     await expect(
       page.locator(`${mobileMenuPanel} a[href="/destinations"]`),
     ).toHaveAttribute("href", "/destinations");
+    await expect(
+      page.locator(`${mobileMenuPanel} a[href="/planner"]`),
+    ).toHaveAttribute("href", "/planner");
     await page.locator(mobileMenuSummary).click();
-    for (const href of ["/#planner-preview", "/#concierge-preview"] as const) {
+    for (const href of ["/#concierge-preview"] as const) {
       const hash = href.slice(1);
       await page.goto(`${baseURL}/`);
       const panel = page.locator(mobileMenuPanel);
@@ -231,9 +234,9 @@ test("mobile anchor navigation keeps the no-JS disclosure in normal flow", async
       expect(geometry.scrollWidth).toBeLessThanOrEqual(width + 1);
       expect(geometry.viewport).toBe(width);
 
-      await panel.locator('a[href="/#planner-preview"]').click();
-      await page.waitForURL(/#planner-preview$/, { waitUntil: "domcontentloaded" });
-      const target = page.locator("#planner-preview");
+      await panel.locator('a[href="/#concierge-preview"]').click();
+      await page.waitForURL(/#concierge-preview$/, { waitUntil: "domcontentloaded" });
+      const target = page.locator("#concierge-preview");
       await expect(target).toBeFocused();
       await expect(panel).toHaveCSS("position", "static");
       await expectUnobstructed(target, "start");
@@ -258,10 +261,10 @@ test("no-JS anchor navigation stays unobstructed after keyboard focus moves away
     const page = await context.newPage();
     await page.goto(`${baseURL}/`);
     await page.locator(mobileMenuSummary).click();
-    await page.locator(`${mobileMenuPanel} a[href="/#planner-preview"]`).click();
-    await page.waitForURL(/#planner-preview$/, { waitUntil: "domcontentloaded" });
+    await page.locator(`${mobileMenuPanel} a[href="/#concierge-preview"]`).click();
+    await page.waitForURL(/#concierge-preview$/, { waitUntil: "domcontentloaded" });
 
-    const target = page.locator("#planner-preview");
+    const target = page.locator("#concierge-preview");
     await expect(target).toBeFocused();
     await expectUnobstructed(target, "start");
 
@@ -303,7 +306,7 @@ test("footer credits expose reviewed attribution and Kyoto license terms", async
   await expect(credits).not.toContainText("independent approval pending");
 });
 
-test("M2 navigation is functional and deferred features stay honest", async (
+test("M3 navigation is functional and deferred features stay honest", async (
   { page },
   testInfo,
 ) => {
@@ -344,14 +347,17 @@ test("M2 navigation is functional and deferred features stay honest", async (
   await expect(page.getByText("Four regions", { exact: false })).toHaveCount(0);
   await expect(page.getByText("M1 preview", { exact: false })).toHaveCount(0);
 
-  // No deferred M3/M4 routes are advertised anywhere on the homepage.
+  // Planner is a functional route; the deferred concierge route is not
+  // advertised anywhere on the homepage.
   const hrefs = await page.locator("a").evaluateAll((links) =>
     links.map((link) => link.getAttribute("href")),
   );
-  for (const route of ["/planner", "/concierge"]) {
-    expect(hrefs).not.toContain(route);
-  }
+  expect(hrefs).not.toContain("/concierge");
   expect(hrefs).toContain("/destinations");
-  expect(hrefs).toContain("/#planner-preview");
+  expect(hrefs).toContain("/planner");
   expect(hrefs).toContain("/#concierge-preview");
+  await expect(page.locator("#planner-preview")).toContainText("Plan your journey");
+  await expect(
+    page.locator("#planner-preview a[href='/planner']"),
+  ).toHaveAttribute("href", "/planner");
 });
