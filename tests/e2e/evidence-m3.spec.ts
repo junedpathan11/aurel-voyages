@@ -146,7 +146,15 @@ test("mobile M3 discovery and planner evidence at 390 x 844", async ({ page }, t
 
   await settle(page, "/destinations?q=atlantis");
   await expect(page.locator("[data-discovery-empty]")).toBeVisible();
+  // Frame the empty-state message and its Clear filters action in the
+  // viewport (full-page companion below keeps the whole page context).
+  await page.locator("[data-discovery-empty]").scrollIntoViewIfNeeded();
+  await page.waitForTimeout(300);
   await page.screenshot({ path: "evidence/m3-mobile-destinations-empty.png" });
+  await page.screenshot({
+    path: "evidence/m3-mobile-destinations-empty-full.png",
+    fullPage: true,
+  });
   await expectViewportBounds(page);
 
   await settle(page, "/planner");

@@ -216,6 +216,40 @@ async function holdNavigationResponses(page: Page) {
   return { release, responses };
 }
 
+/**
+ * Hold only the next Clear-shaped RSC response (/destinations with no
+ * q/region/style params) until released, so a test can let the 250ms
+ * debounce window elapse while the Clear response is still in flight.
+ * Install before the initial navigation: the bare /destinations payload
+ * may be prefetched (nav link) and reused by the Clear navigation, so
+ * holding from the start guarantees the response the click relies on is
+ * the held one on every viewport.
+ */
+async function holdClearNavigationResponse(page: Page) {
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const heldUrls: string[] = [];
+  await page.route("**/destinations*", async (route) => {
+    const request = route.request();
+    const url = new URL(request.url());
+    const isRsc = Boolean(request.headers().rsc) || url.searchParams.has("_rsc");
+    const isClear =
+      isRsc &&
+      url.pathname === "/destinations" &&
+      !url.searchParams.has("q") &&
+      !url.searchParams.has("region") &&
+      !url.searchParams.has("style");
+    if (isClear) {
+      heldUrls.push(request.url());
+      await gate;
+    }
+    await route.continue();
+  });
+  return { release, heldUrls };
+}
+
 test("typing a search then immediately selecting a Region preserves both", async ({ page }) => {
   await page.goto("/destinations");
   const held = await holdNavigationResponses(page);
@@ -302,6 +336,124 @@ test("Clear filters cancels a pending debounced search instead of resurrecting i
 
   // Wait past the debounce window: the cancelled search must not reappear.
   await page.waitForTimeout(400);
+  await expect(page).toHaveURL(/\/destinations$/);
+  await expect(search).toHaveValue("");
+  await expect(visibleCards(page)).toHaveCount(4);
+});
+
+
+test("Clear filters after revisiting a previously issued URL does not resurrect the pending search", async ({
+  page,
+}) => {
+  await openDestinations(page);
+  const asia = page.locator('[data-region-chip="Asia"]');
+  const europe = page.locator('[data-region-chip="Europe"]');
+  const search = page.getByRole("searchbox");
+
+  // Build a history in which the bare /destinations URL has already been
+  // issued (and confirmed) once in this session.
+  await asia.click();
+  await page.waitForURL(/[?&]region=Asia$/);
+  await expect(visibleCards(page)).toHaveCount(2);
+  await asia.click();
+  await page.waitForURL(/\/destinations$/);
+  await expect(visibleCards(page)).toHaveCount(4);
+  await europe.click();
+  await page.waitForURL(/[?&]region=Europe$/);
+  await expect(visibleCards(page)).toHaveCount(1);
+
+  // Type, then immediately Clear: the pending debounced search must be
+  // cancelled as a reset intent, not resurrected from stale intended state.
+  await search.fill("kyoto");
+  await page.locator("[data-clear-filters]").click();
+  await page.waitForURL(/\/destinations$/);
+  await expect(search).toHaveValue("");
+  await expect(europe).toHaveAttribute("aria-pressed", "false");
+  await expect(asia).toHaveAttribute("aria-pressed", "false");
+  await expect(page.locator("[data-results-count]")).toContainText("Four destinations");
+  await expect(visibleCards(page)).toHaveCount(4);
+
+  await page.waitForTimeout(450);
+  await expect(page).toHaveURL(/\/destinations$/);
+  await expect(search).toHaveValue("");
+  await expect(visibleCards(page)).toHaveCount(4);
+});
+
+test("a held Clear response beyond the debounce window cannot let the pending search fire", async ({
+  page,
+}) => {
+  const held = await holdClearNavigationResponse(page);
+  await openDestinations(page);
+  await page.locator('[data-region-chip="Europe"]').click();
+  await page.waitForURL(/[?&]region=Europe$/);
+  await expect(visibleCards(page)).toHaveCount(1);
+
+  const search = page.getByRole("searchbox");
+  const europe = page.locator('[data-region-chip="Europe"]');
+
+  await search.fill("kyoto");
+  await page.locator("[data-clear-filters]").click();
+
+  // The Clear activation is a synchronous reset intent: input and chips
+  // clear immediately, while the Clear response is still held in flight.
+  await expect(search).toHaveValue("");
+  await expect(europe).toHaveAttribute("aria-pressed", "false");
+  await expect.poll(() => held.heldUrls.length).toBeGreaterThanOrEqual(1);
+
+  // Let the debounce window elapse with the response still held. If the
+  // pending search had not been cancelled synchronously, it would fire
+  // here and resurrect ?q=kyoto&region=Europe.
+  await page.waitForTimeout(450);
+  await expect(search).toHaveValue("");
+  await expect(europe).toHaveAttribute("aria-pressed", "false");
+
+  held.release();
+  await page.waitForURL(/\/destinations$/);
+  await expect(search).toHaveValue("");
+  await expect(europe).toHaveAttribute("aria-pressed", "false");
+  await expect(page.locator("[data-results-count]")).toContainText("Four destinations");
+  await expect(visibleCards(page)).toHaveCount(4);
+
+  await page.waitForTimeout(450);
+  await expect(page).toHaveURL(/\/destinations$/);
+  await expect(search).toHaveValue("");
+  await expect(visibleCards(page)).toHaveCount(4);
+});
+
+test("empty-state Clear filters cancels a pending search after previously issued URLs", async ({
+  page,
+}) => {
+  await openDestinations(page);
+  const asia = page.locator('[data-region-chip="Asia"]');
+  const europe = page.locator('[data-region-chip="Europe"]');
+  const search = page.getByRole("searchbox");
+
+  // Same previously-issued bare URL history as the header-Clear sequence.
+  await asia.click();
+  await page.waitForURL(/[?&]region=Asia$/);
+  await asia.click();
+  await page.waitForURL(/\/destinations$/);
+  await europe.click();
+  await page.waitForURL(/[?&]region=Europe$/);
+
+  // Commit an empty result set so the empty-state Clear entry point renders.
+  await search.fill("atlantis");
+  await page.waitForURL(/[?&]q=atlantis&region=Europe/);
+  await expect(visibleCards(page)).toHaveCount(0);
+  await expect(page.locator("[data-discovery-empty]")).toBeVisible();
+
+  // Type a new pending search, then activate the empty-state Clear link
+  // before the debounce fires.
+  await search.fill("kyoto");
+  await page
+    .locator("[data-discovery-empty] [data-clear-filters]")
+    .click();
+  await page.waitForURL(/\/destinations$/);
+  await expect(search).toHaveValue("");
+  await expect(europe).toHaveAttribute("aria-pressed", "false");
+  await expect(visibleCards(page)).toHaveCount(4);
+
+  await page.waitForTimeout(450);
   await expect(page).toHaveURL(/\/destinations$/);
   await expect(search).toHaveValue("");
   await expect(visibleCards(page)).toHaveCount(4);

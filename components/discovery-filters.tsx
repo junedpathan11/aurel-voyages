@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import {
   buildDiscoveryHref,
+  normalizeDiscoveryQuery,
   toggleFilter,
   type DiscoveryQuery,
 } from "@/lib/discovery";
@@ -30,11 +31,18 @@ function cloneQuery(query: DiscoveryQuery): DiscoveryQuery {
  * Race safety: every interaction updates a single synchronous "intended"
  * query (kept in a ref mirrored to state for rendering) and all navigation
  * derives from it — never from the server-provided `query` prop, which lags
- * behind rapid typing/clicking. Server responses to navigations we issued
- * only confirm state; they never overwrite newer typing. External
- * navigations (browser back/forward, Clear filters links, direct links)
- * cancel any pending debounced search and reconcile input and intended
- * state with the URL.
+ * behind rapid typing/clicking. Each intent (a push we issue, a Clear
+ * activation, or a browser back/forward) takes the next sequence number.
+ * A server response is classified by sequence, never by historical URL
+ * membership alone: only the latest issued href (or the latest external
+ * target) confirms state; responses for superseded intents are obsolete
+ * and must not overwrite newer input or cancel its pending debounce.
+ * Clear filters is an explicit reset intent: activating either Clear link
+ * (results header or empty state) synchronously cancels any pending
+ * debounced search and adopts the empty query, without waiting for the
+ * server response — so a slow Clear response can never let the debounce
+ * resurrect the pre-clear query, even when the cleared URL was issued
+ * earlier in the session.
  */
 export function DiscoveryFilters({ query, regions, styles }: DiscoveryFiltersProps) {
   const router = useRouter();
@@ -44,9 +52,16 @@ export function DiscoveryFilters({ query, regions, styles }: DiscoveryFiltersPro
   const intendedQueryRef = useRef<DiscoveryQuery>(cloneQuery(query));
   const syncedHrefRef = useRef(buildDiscoveryHref(query));
   const lastPushedHrefRef = useRef<string | null>(null);
-  const issuedHrefsRef = useRef<Set<string>>(new Set());
-  const externalNavRef = useRef(false);
+  const intentSeqRef = useRef(0);
+  const latestIssuedRef = useRef<{ href: string; seq: number } | null>(null);
+  // Href -> sequence of the intent that issued it. Only used to recognise
+  // obsolete responses (issuedSeq < latest intent); external navigation is
+  // never classified by membership in this map.
+  const issuedSeqByHrefRef = useRef<Map<string, number>>(new Map());
+  const expectedExternalHrefRef = useRef<string | null>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const catalogRef = useRef({ regions, styles });
+  catalogRef.current = { regions, styles };
 
   const cancelPendingSearch = () => {
     if (timerRef.current) {
@@ -64,49 +79,150 @@ export function DiscoveryFilters({ query, regions, styles }: DiscoveryFiltersPro
     applyIntended(next);
     const href = buildDiscoveryHref(next);
     if (href === lastPushedHrefRef.current) return;
+    intentSeqRef.current += 1;
+    const seq = intentSeqRef.current;
     lastPushedHrefRef.current = href;
-    issuedHrefsRef.current.add(href);
+    latestIssuedRef.current = { href, seq };
+    const issued = issuedSeqByHrefRef.current;
+    issued.set(href, seq);
+    // Bound the obsolete-response memory to recent intents.
+    while (issued.size > 50) {
+      const oldest = issued.keys().next().value;
+      if (oldest === undefined) break;
+      issued.delete(oldest);
+    }
+    // Our push supersedes any not-yet-confirmed external target.
+    expectedExternalHrefRef.current = null;
     router.push(href, { scroll: false });
   };
 
-  // Browser back/forward must cancel a pending debounced search and let the
-  // effect below reconcile with the URL the history entry describes.
+  // Adopt an external navigation target (Clear filters, same-page anchors,
+  // browser back/forward) synchronously at activation time: supersede all
+  // earlier intents, cancel any pending debounced search, and reset the
+  // intended query/input to the target — no server round-trip required.
+  const adoptExternalIntent = (adopted: DiscoveryQuery) => {
+    intentSeqRef.current += 1;
+    const href = buildDiscoveryHref(adopted);
+    expectedExternalHrefRef.current = href;
+    cancelPendingSearch();
+    applyIntended(cloneQuery(adopted));
+    setSearchText(adopted.q);
+    lastPushedHrefRef.current = href;
+  };
+
+  // Browser back/forward: the URL has already changed when popstate fires,
+  // so adopt it as the latest external intent immediately (cancelling any
+  // pending debounced search) instead of chasing the lagging server prop.
   useEffect(() => {
     const onPopState = () => {
-      externalNavRef.current = true;
-      cancelPendingSearch();
+      const adopted = normalizeDiscoveryQuery(
+        new URLSearchParams(window.location.search),
+        catalogRef.current.regions,
+        catalogRef.current.styles,
+      );
+      adoptExternalIntent(adopted);
     };
     window.addEventListener("popstate", onPopState);
     return () => window.removeEventListener("popstate", onPopState);
+    // adoptExternalIntent only touches refs/setters and is re-created each
+    // render; the listener intentionally binds once using catalogRef.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Same-page anchor activations (both Clear filters links — results header
+  // and empty state — and the nav Destinations link) are external intents.
+  // Capture-phase handling adopts the target synchronously on activation,
+  // before the debounced search could fire or the (possibly slow) Clear
+  // response could arrive. Modified clicks (new tab/window) are left alone.
+  useEffect(() => {
+    const onClickCapture = (event: MouseEvent) => {
+      if (
+        event.defaultPrevented ||
+        event.button !== 0 ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.shiftKey ||
+        event.altKey
+      ) {
+        return;
+      }
+      const anchor = (event.target as Element | null)?.closest?.("a");
+      if (!anchor) return;
+      const hrefAttr = anchor.getAttribute("href");
+      if (!hrefAttr || !hrefAttr.startsWith("/destinations")) return;
+      let url: URL;
+      try {
+        url = new URL(anchor.href);
+      } catch {
+        return;
+      }
+      if (url.pathname !== "/destinations") return;
+      adoptExternalIntent(
+        normalizeDiscoveryQuery(
+          url.searchParams,
+          catalogRef.current.regions,
+          catalogRef.current.styles,
+        ),
+      );
+    };
+    document.addEventListener("click", onClickCapture, true);
+    return () => document.removeEventListener("click", onClickCapture, true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
     return () => cancelPendingSearch();
   }, []);
 
-  // Reconcile with server-rendered URL state.
+  // Reconcile with server-rendered URL state, classified by intent sequence:
+  // confirmations of the latest intent never overwrite newer input or
+  // cancel its pending debounce; obsolete responses are ignored; only a
+  // genuinely unsignalled external navigation is adopted wholesale.
   useEffect(() => {
     const propHref = buildDiscoveryHref(query);
     if (propHref === syncedHrefRef.current) {
-      externalNavRef.current = false;
-      return;
-    }
-    syncedHrefRef.current = propHref;
-
-    const isIssuedResponse =
-      !externalNavRef.current && issuedHrefsRef.current.has(propHref);
-    externalNavRef.current = false;
-    if (isIssuedResponse) {
-      // Confirmation of a navigation we issued. The user may already have
-      // typed or clicked further ahead; never overwrite that newer input
-      // or cancel its pending debounced navigation.
+      if (expectedExternalHrefRef.current === propHref) {
+        expectedExternalHrefRef.current = null;
+      }
       return;
     }
 
-    // External navigation (back/forward, Clear filters, a direct link):
-    // cancel pending debounced search and adopt the URL state wholesale.
+    // Confirmation of the latest external intent (Clear / back / forward /
+    // same-page anchor), already adopted synchronously at activation. The
+    // cleared/adopted URL may have been issued earlier in the session —
+    // sequence and activation, not historical membership, decide this.
+    if (expectedExternalHrefRef.current === propHref) {
+      expectedExternalHrefRef.current = null;
+      syncedHrefRef.current = propHref;
+      return;
+    }
+
+    const latestSeq = intentSeqRef.current;
+
+    // Confirmation of the latest navigation we issued. The user may be
+    // ahead of it (typing); never overwrite that or cancel its debounce.
+    if (
+      latestIssuedRef.current?.href === propHref &&
+      latestIssuedRef.current.seq === latestSeq
+    ) {
+      syncedHrefRef.current = propHref;
+      return;
+    }
+
+    // Obsolete response for a superseded intent: ignore it entirely so it
+    // cannot override the latest intended state.
+    const issuedSeq = issuedSeqByHrefRef.current.get(propHref);
+    if (issuedSeq !== undefined && issuedSeq < latestSeq) {
+      syncedHrefRef.current = propHref;
+      return;
+    }
+
+    // Unsignalled external navigation: supersede pending work and adopt.
+    intentSeqRef.current += 1;
     cancelPendingSearch();
+    syncedHrefRef.current = propHref;
     lastPushedHrefRef.current = propHref;
+    latestIssuedRef.current = { href: propHref, seq: intentSeqRef.current };
     applyIntended(cloneQuery(query));
     setSearchText(query.q);
   }, [query]);
