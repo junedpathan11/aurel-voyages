@@ -10,8 +10,12 @@ import type { GalleryImage, JourneyStyle, Region } from "@/lib/content";
  *   components read PostgreSQL here. The canonical records in
  *   `lib/content.ts` are seed input for `prisma/seed.ts` only.
  * - There is deliberately no fallback: if DATABASE_URL is missing or the
- *   database is unreachable, queries throw and Next.js renders the error
- *   boundary instead of silently serving stale or mock content.
+ *   database is unreachable, queries throw instead of serving mock content.
+ *   What the visitor sees then depends on ISR cache state (pages use
+ *   `revalidate = 3600`): an uncached render surfaces the error boundary,
+ *   while a failed revalidation of an already-cached page serves the stale
+ *   cached page until a later revalidation succeeds. See README,
+ *   "Build-time and ISR database behaviour".
  * - Journey counts are derived from the Journey relation (`_count`), never
  *   stored on Destination rows.
  */

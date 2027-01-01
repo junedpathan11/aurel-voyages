@@ -22,7 +22,7 @@ All destination descriptions, journey titles, summaries and the canonical journe
 ## What M2 adds
 
 - **PostgreSQL + Prisma 7.10.1** (`@prisma/client` + `@prisma/adapter-pg`, pinned) with a committed schema and migration for `Destination`, `Journey`, `ItineraryItem`, `ConciergeInquiry` and `InquiryRateLimit` (`prisma/schema.prisma`, `prisma/migrations/20261231120000_init/`). Inquiry models are schema-only in M2. Foreign keys (Journey→Destination `RESTRICT`, ItineraryItem→Journey `CASCADE`), unique slugs, a unique `(journeyId, dayNumber)` itinerary key, indexes and domain `CHECK` constraints are enforced by the database.
-- **Deterministic seed** (`prisma/seed.ts`, source data in `lib/content.ts`): exactly four destinations, six journeys and 31 ordered itinerary items (one per journey day), preserving canonical ids, slugs, titles, styles, durations and the exact featured metadata `7 days · 6 nights · Private villa · Small group`. Re-running the seed is idempotent and prunes non-canonical rows.
+- **Deterministic seed** (`prisma/seed.ts`, source data in `lib/content.ts`): exactly four destinations, six journeys and 31 ordered itinerary items (one per journey day), preserving canonical ids, slugs, titles, styles, durations and the exact featured metadata `7 days · 6 nights · Private villa · Small group`. Re-running the seed is idempotent and never deletes rows: it upserts by canonical id inside one transaction and verifies exact counts, so unexpected data fails the seed with a full rollback (see Supported runtime and setup).
 - **Server-only data layer** (`lib/data.ts`, guarded by `server-only`): typed reads for the homepage, listing and detail pages; `generateStaticParams` + `generateMetadata`; ISR with `revalidate = 3600`. Public content is present in server-rendered HTML; no REST read APIs were introduced. Planner/inquiry data is never cached as public content (M3/M4).
 - **Public pages**: `/` (M1 design preserved, now database-backed with functional destination cards and featured-journey link), `/destinations` (editorial heading, two-column desktop / single-column mobile grid, database-derived counts, no M3 filter controls), `/destinations/[slug]` (cinematic hero, breadcrumb, editorial overview, journey cards) and `/journeys/[slug]` (cinematic hero, canonical metadata, overview, accessible gallery where approved imagery supports it, ordered day-by-day itinerary, honest concierge preview). Unknown slugs return proper branded 404s.
 - Only the seven previously approved photographs are used, with responsive `next/image` sizing, loading priorities on hero imagery, preserved reduced-motion behaviour and keyboard-accessible gallery controls.
@@ -50,15 +50,15 @@ npm run db:setup           # prisma generate && migrate deploy && seed
 npm run dev                # http://localhost:3000
 ```
 
-`db:setup` generates the Prisma client first (so a fresh checkout works with no manual ordering), applies the committed migration (`prisma migrate deploy`) and seeds the canonical dataset. `npm run db:seed` likewise regenerates the client before seeding. Seeding is **non-destructive and transactional**: it upserts the canonical 4 destinations, 6 journeys and 31 itinerary items and verifies the exact expected data inside the same transaction — if the database contains unexpected rows the seed fails and rolls back without deleting anything. Resetting a database to the canonical dataset is a separate, explicit operation: `npm run db:reset -- --confirm` (it refuses to run without `--confirm` or `ALLOW_DB_RESET=1`).
+`db:setup` generates the Prisma client first (so a fresh checkout works with no manual ordering), applies the committed migration (`prisma migrate deploy`) and seeds the canonical dataset. `npm run db:seed` likewise regenerates the client before seeding. Seeding is **non-destructive and transactional**: it upserts the canonical 4 destinations, 6 journeys and 31 itinerary items and verifies the exact expected data inside the same transaction — if the database contains unexpected rows the seed fails and rolls back without deleting anything. Resetting a database to the canonical dataset is a separate, explicit operation: `npm run db:reset -- --confirm` (it refuses to run without `--confirm` or `ALLOW_DB_RESET=1`). The reset is atomic — deletion, re-seeding and integrity verification run in a single transaction, so any failure rolls back and leaves the database unchanged; inquiry tables are never touched.
 
 Production verification:
 
 ```bash
 npm run typecheck
 npm run lint
-npm run test:unit          # Vitest unit tests (24 tests)
-TEST_DATABASE_URL=postgresql://.../aurel_test npm run test:integration   # dedicated test database only; the suite refuses the runtime DATABASE_URL and bootstraps its own schema
+npm run test:unit          # Vitest unit tests (40 tests)
+TEST_DATABASE_URL=postgresql://.../aurel_test npm run test:integration   # dedicated test database only; the suite refuses the runtime DATABASE_URL and any nonempty database it did not bootstrap (ownership marker), and never drops schemas or tables
 npm run build              # runs `prisma generate` first; requires DATABASE_URL + seeded DB
 npm run test:e2e           # Playwright against `next start` (run `npm run build` first)
 ```

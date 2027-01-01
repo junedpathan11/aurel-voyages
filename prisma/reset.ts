@@ -1,15 +1,18 @@
 import "dotenv/config";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../generated/prisma/client";
-import { seedCanonicalData } from "./seed-data";
+import { resetCanonicalData } from "./seed-data";
 
 /**
  * EXPLICIT DESTRUCTIVE RESET — not part of normal setup.
  *
- * Deletes all Destination/Journey/ItineraryItem rows and then re-seeds the
- * canonical dataset. This exists solely for databases that contain
- * unexpected data which makes the safe seed fail. It is never run
- * implicitly by `db:seed` or `db:setup`.
+ * Deletes all Destination/Journey/ItineraryItem rows and re-seeds the
+ * canonical dataset ATOMICALLY: deletion, re-seeding and integrity
+ * verification run in a single transaction (`resetCanonicalData`), so any
+ * failure rolls the whole reset back and leaves the database unchanged.
+ * This exists solely for databases that contain unexpected data which
+ * makes the safe seed fail. It is never run implicitly by `db:seed` or
+ * `db:setup`. Inquiry tables are never touched.
  *
  * Requires BOTH a migrated database and an explicit confirmation:
  *   npm run db:reset -- --confirm
@@ -40,16 +43,11 @@ async function main() {
   }
 
   console.warn(
-    "Explicit reset confirmed: deleting all Destination, Journey and ItineraryItem rows, then re-seeding canonical demo content.",
+    "Explicit reset confirmed: atomically deleting all Destination, Journey and ItineraryItem rows, " +
+      "re-seeding canonical demo content and verifying counts in one transaction (any failure rolls back).",
   );
 
-  await prisma.$transaction(async (tx) => {
-    await tx.itineraryItem.deleteMany();
-    await tx.journey.deleteMany();
-    await tx.destination.deleteMany();
-  });
-
-  const counts = await seedCanonicalData(prisma);
+  const counts = await resetCanonicalData(prisma);
   console.log(
     `Reset complete. Seeded ${counts.destinations} destinations, ${counts.journeys} journeys and ${counts.itineraryItems} itinerary items.`,
   );

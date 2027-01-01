@@ -55,6 +55,42 @@ In this sandbox the committed migration SQL was applied with `psql` to fresh Pos
 
 Remaining limitation: genuine `prisma migrate deploy` (and `migrate status` repeat-run) still requires the independent normal-environment run listed under M2-01 above; everything else in M2-01…M2-05 is verified locally as recorded here. Browser verification remains Chromium-only and does not replace a manual accessibility audit.
 
+### Correction round 2 — focused re-review fixes (M2-02, M2-03)
+
+A second independent review (STOP) required focused corrections on top of `b4fb917`. Migration evidence from that review is recorded separately below; it supersedes the sandbox-only migration limitation above for the migration itself.
+
+**M2-02 — database safety.** The integration bootstrap no longer drops any schema (`DROP SCHEMA public CASCADE` removed entirely). It now classifies the dedicated test database by its user relations (`tests/integration/test-database.ts`): **empty** → apply the committed migration, write an ownership-marker table, seed; **owned** (exactly the canonical tables plus the marker — provably bootstrapped from empty by a previous run) → clear only suite-owned rows and reseed, with no DDL drops; **foreign** (anything else) → refuse and touch nothing. Proven live: against the pre-existing test database from round 1 (canonical tables, no marker) bootstrap refused with the objects listed and left data intact; a sentinel-table integration test proves the same within the suite (sentinel row and canonical counts survive a refused bootstrap). Runtime configuration is now loaded consistently (`dotenv/config` in the suite, as in seed/reset), and TEST-vs-runtime identity uses normalized comparison — default port 5432 applied, `postgres:`/`postgresql:` unified, host case-insensitive, credentials/query ignored — with 16 new unit tests (40 unit tests total). The optional reset command is retained but is now **atomic**: `resetCanonicalData` performs deletion, re-seeding and integrity verification in one transaction (`prisma/reset.ts` is a thin confirmation-gated wrapper). Rollback proven by an integration test that injects a failure into the first Journey upsert after deletes have executed: rogue rows and a mutated canonical title are exactly as before the attempted reset. CLI refusal without confirmation and confirmed reset both verified.
+
+**M2-03 — complete contrast regression.** The detail-hero contrast test no longer truncates desktop primary links (`.slice(0, 2)` removed): in the desktop project it asserts and measures all three links by label — Destinations, Planner, Concierge. Foregrounds are each element's **own computed rendered color**, converted with the CSS Color 4 oklab→sRGB algorithm where Tailwind serializes alpha colors as oklab (no token approximations, no inherited ancestor colors): breadcrumb links, the current-page label and separators are measured individually, as are eyebrow, heading, lead and metadata. The visible mobile navigation icon bars (painted `bg-current`, so the bar's computed `backgroundColor` is the rendered foreground) are measured over the photographed background at the 3:1 non-text threshold in the mobile project. All ten canonical detail routes pass at both project viewports (1440×1000 and 390×844); no design change was required by any measurement.
+
+**Documentation.** README's outdated seed-pruning claim corrected (seed never deletes; unexpected data fails and rolls back), reset atomicity and bootstrap refusal documented, and the `lib/data.ts` comment corrected to describe the three ISR database-failure behaviours accurately. No visual/design changes were made in this round, so no evidence was regenerated.
+
+### Round-2 check results (actual)
+
+| Check | Actual result |
+|---|---|
+| `npm run typecheck` | Passed |
+| `npm run lint` | Passed |
+| `npm run test:unit` | **6 files passed; 40/40 tests passed** (16 new guard/normalization/classification tests) |
+| `npm run test:integration` (dedicated `TEST_DATABASE_URL`) | **11/11 passed** on a fresh empty database and again on the consecutive owned-reuse run (incl. foreign-database refusal, atomic reset success, sabotaged-reset rollback); 11 skipped without `TEST_DATABASE_URL` |
+| Pre-existing-database refusal probe | Bootstrap against a canonical-but-unowned database refused with objects listed; data untouched |
+| `npm run db:reset` (CLI) | Refuses without confirmation; with `--confirm` completes (4/6/31) via the single-transaction reset |
+| `npm run build` | Passed; 16/16 static pages (known `metadataBase` warning only) |
+| `npx playwright test --grep-invert evidence` | **72 test slots: 57 passed, 15 skipped (project gates), 0 failed** (evidence specs excluded — no visual changes this round, evidence files untouched). Contrast spec alone: 4/4 across both projects |
+
+## Independent reviewer evidence — migration verification (separate record, 2026-12-31)
+
+Recorded separately from the implementation agent's sandbox results, as reported by the independent reviewer using Node.js 22.22.3, PostgreSQL 16.2 and the genuine, checksum-verified Prisma schema-engine:
+
+- **Migration deployment passed** (`prisma migrate deploy`).
+- **Migration history** contains one successfully completed migration (`20261231120000_init`).
+- **Repeat deployment** reported no pending migrations.
+- **Migration status** reported an up-to-date database.
+- **Migration diff** reported no difference detected (schema and migration history agree).
+- **Seed executed twice** via the committed seed script, final counts **4/6/31**.
+
+Caveat recorded faithfully: the complete `db:setup` invocation encountered a sandbox-specific `tsx` IPC restriction during its seed subprocess in the reviewer's environment, so the full `db:setup` command is **not** recorded as passing there. The same seed script passed in that environment via `node --import tsx prisma/seed.ts`. The database migration itself is independently verified by the results above. (In this implementation sandbox, `db:seed`/`db:reset` through `tsx` ran successfully throughout; the sandbox limitation that remains here is only the schema-engine download, now moot given this independent verification.)
+
 ## Environment
 
 | Item | Version / command |
