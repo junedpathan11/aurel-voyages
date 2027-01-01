@@ -6,23 +6,32 @@
   "engines": {
     "node": ">=22.12.0 <23"
   },
-  "description": "Aurel Voyages — private journeys, editorial luxury travel design foundation (M1)",
+  "description": "Aurel Voyages — private journeys (M1 design foundation; M2 data layer and public pages)",
   "scripts": {
     "dev": "next dev -H 0.0.0.0",
-    "build": "next build",
+    "build": "prisma generate && next build",
     "start": "next start -H 0.0.0.0",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:unit": "vitest run tests/unit",
     "test:e2e": "playwright test",
-    "test:e2e:evidence": "playwright test tests/e2e/visual.spec.ts"
+    "test:e2e:evidence": "playwright test tests/e2e/visual.spec.ts tests/e2e/evidence-m2.spec.ts",
+    "db:generate": "prisma generate",
+    "db:migrate:deploy": "prisma migrate deploy",
+    "db:seed": "prisma generate && prisma db seed",
+    "db:setup": "prisma generate && prisma migrate deploy && prisma db seed",
+    "test:integration": "vitest run tests/integration",
+    "db:reset": "prisma generate && tsx prisma/reset.ts"
   },
   "dependencies": {
+    "@prisma/adapter-pg": "7.10.1",
+    "@prisma/client": "7.10.1",
     "motion": "15.1.0",
     "next": "15.5.31",
     "react": "19.3.1",
     "react-dom": "19.3.1",
+    "server-only": "0.0.1",
     "sharp": "0.35.6"
   },
   "devDependencies": {
@@ -34,10 +43,13 @@
     "@types/node": "22.19.5",
     "@types/react": "19.2.14",
     "@types/react-dom": "19.2.3",
+    "dotenv": "17.2.3",
     "eslint": "9.39.2",
     "eslint-config-next": "15.5.31",
     "postcss": "8.5.8",
+    "prisma": "7.10.1",
     "tailwindcss": "4.3.5",
+    "tsx": "4.23.18",
     "typescript": "5.9.3",
     "vitest": "5.1.2"
   }

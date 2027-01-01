@@ -150,10 +150,10 @@ test("selecting a mobile anchor closes the drawer and transfers focus", async (
   const details = page.locator("details").first();
   await page.locator(mobileMenuSummary).click();
   const panel = page.locator(mobileMenuPanel);
-  await panel.locator("a").first().click();
-  await page.waitForURL(/#destinations$/);
+  await panel.locator('a[href="/#planner-preview"]').click();
+  await page.waitForURL(/#planner-preview$/);
   expect(await details.getAttribute("open")).toBeNull();
-  await expect(page.locator("#destinations")).toBeFocused();
+  await expect(page.locator("#planner-preview")).toBeFocused();
   await expectViewportBounds(page);
 });
 
@@ -170,14 +170,23 @@ test("mobile anchor navigation keeps the no-JS disclosure in normal flow", async
 
   try {
     const page = await context.newPage();
-    for (const hash of ["#destinations", "#planner-preview", "#concierge-preview"] as const) {
+    // Destinations is a functional M2 route; Planner/Concierge remain
+    // homepage preview anchors ("/#...") by design.
+    await page.goto(`${baseURL}/`);
+    await page.locator(mobileMenuSummary).click();
+    await expect(
+      page.locator(`${mobileMenuPanel} a[href="/destinations"]`),
+    ).toHaveAttribute("href", "/destinations");
+    await page.locator(mobileMenuSummary).click();
+    for (const href of ["/#planner-preview", "/#concierge-preview"] as const) {
+      const hash = href.slice(1);
       await page.goto(`${baseURL}/`);
       const panel = page.locator(mobileMenuPanel);
       const summary = page.locator(mobileMenuSummary);
       await summary.click();
       await expect(panel).toBeVisible();
       await expect(panel).toHaveCSS("position", "static");
-      await panel.locator(`a[href="${hash}"]`).click();
+      await panel.locator(`a[href="${href}"]`).click();
       await page.waitForURL(new RegExp(`${hash}$`), { waitUntil: "domcontentloaded" });
 
       const target = page.locator(hash);
@@ -222,9 +231,9 @@ test("mobile anchor navigation keeps the no-JS disclosure in normal flow", async
       expect(geometry.scrollWidth).toBeLessThanOrEqual(width + 1);
       expect(geometry.viewport).toBe(width);
 
-      await panel.locator('a[href="#destinations"]').click();
-      await page.waitForURL(/#destinations$/, { waitUntil: "domcontentloaded" });
-      const target = page.locator("#destinations");
+      await panel.locator('a[href="/#planner-preview"]').click();
+      await page.waitForURL(/#planner-preview$/, { waitUntil: "domcontentloaded" });
+      const target = page.locator("#planner-preview");
       await expect(target).toBeFocused();
       await expect(panel).toHaveCSS("position", "static");
       await expectUnobstructed(target, "start");
@@ -249,10 +258,10 @@ test("no-JS anchor navigation stays unobstructed after keyboard focus moves away
     const page = await context.newPage();
     await page.goto(`${baseURL}/`);
     await page.locator(mobileMenuSummary).click();
-    await page.locator(`${mobileMenuPanel} a[href="#destinations"]`).click();
-    await page.waitForURL(/#destinations$/, { waitUntil: "domcontentloaded" });
+    await page.locator(`${mobileMenuPanel} a[href="/#planner-preview"]`).click();
+    await page.waitForURL(/#planner-preview$/, { waitUntil: "domcontentloaded" });
 
-    const target = page.locator("#destinations");
+    const target = page.locator("#planner-preview");
     await expect(target).toBeFocused();
     await expectUnobstructed(target, "start");
 
@@ -294,32 +303,55 @@ test("footer credits expose reviewed attribution and Kyoto license terms", async
   await expect(credits).not.toContainText("independent approval pending");
 });
 
-test("M1 preview uses honest static states and no misleading routes", async (
+test("M2 navigation is functional and deferred features stay honest", async (
   { page },
   testInfo,
 ) => {
   test.skip(testInfo.project.name !== "chromium-desktop", "Preview content audit");
   await page.goto("/");
-  await expect(page.locator("[data-destination-card] a")).toHaveCount(0);
-  await expect(page.locator('a[href="#featured-journey"]')).toHaveCount(0);
-  await expect(page.locator('a[href="#design-foundation"]')).toHaveCount(0);
-  await expect(page.locator("#design-foundation")).toHaveCount(0);
-  await expect(page.getByText("Four regions", { exact: false })).toHaveCount(0);
-  await expect(page.getByText("01 / 04", { exact: false })).toHaveCount(0);
-  await expect(page.getByText("Featured journey", { exact: true })).toHaveCount(0);
+  // Destination cards are functional M2 links with database-derived counts.
+  const cardLinks = page.locator("[data-destination-card] > a");
+  await expect(cardLinks).toHaveCount(4);
+  await expect(cardLinks.nth(0)).toHaveAttribute("href", "/destinations/kyoto");
+  await expect(cardLinks.nth(1)).toHaveAttribute("href", "/destinations/rajasthan");
+  await expect(cardLinks.nth(2)).toHaveAttribute("href", "/destinations/amalfi-coast");
+  await expect(cardLinks.nth(3)).toHaveAttribute("href", "/destinations/cape-town");
+  await expect(page.locator("[data-destination-card='kyoto']")).toContainText("2 journeys");
+  await expect(page.locator("[data-destination-card='rajasthan']")).toContainText("1 journey");
+  await expect(page.locator("[data-destination-card='amalfi-coast']")).toContainText("2 journeys");
+  await expect(page.locator("[data-destination-card='cape-town']")).toContainText("1 journey");
+
+  // Featured journey links to its canonical detail page with exact metadata.
+  await expect(page.locator("#featured-journey")).toContainText(
+    "7 days · 6 nights · Private villa · Small group",
+  );
+  await expect(
+    page.getByRole("link", { name: "View this journey" }),
+  ).toHaveAttribute("href", "/journeys/amalfi-at-your-own-pace");
+
+  // Hero CTAs: destinations is a real route; concierge stays an honest preview anchor.
+  await expect(page.getByRole("link", { name: "Explore destinations" })).toHaveAttribute(
+    "href",
+    "/destinations",
+  );
   await expect(page.getByRole("link", { name: "Speak with a concierge" })).toHaveAttribute(
     "href",
-    "#concierge-preview",
+    "/#concierge-preview",
   );
   await expect(page.locator("#planner-preview")).toHaveAttribute("tabindex", "-1");
   await expect(page.locator("#concierge-preview")).toHaveAttribute("tabindex", "-1");
+  await expect(page.locator("#design-foundation")).toHaveCount(0);
+  await expect(page.getByText("Four regions", { exact: false })).toHaveCount(0);
+  await expect(page.getByText("M1 preview", { exact: false })).toHaveCount(0);
 
+  // No deferred M3/M4 routes are advertised anywhere on the homepage.
   const hrefs = await page.locator("a").evaluateAll((links) =>
     links.map((link) => link.getAttribute("href")),
   );
-  for (const route of ["/destinations", "/planner", "/concierge"]) {
+  for (const route of ["/planner", "/concierge"]) {
     expect(hrefs).not.toContain(route);
   }
-  const featuredText = await page.locator("#featured-journey").innerText();
-  expect(featuredText.match(/A private villa above the sea/g)).toHaveLength(1);
+  expect(hrefs).toContain("/destinations");
+  expect(hrefs).toContain("/#planner-preview");
+  expect(hrefs).toContain("/#concierge-preview");
 });

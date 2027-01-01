@@ -76,11 +76,11 @@ export function Hero({ navLinks, activeHref }: HeroProps) {
 
         {/* Keep interactive CTAs visible throughout the entrance animation. */}
         <div className="hero-fade mt-10 flex flex-col items-stretch gap-5 md:mt-12 md:flex-row md:items-center md:gap-9">
-          <ButtonLink href="#destinations" variant="inverse" arrow className="w-full md:w-auto">
+          <ButtonLink href="/destinations" variant="inverse" arrow className="w-full md:w-auto">
             Explore destinations
           </ButtonLink>
           <ButtonLink
-            href="#concierge-preview"
+            href="/#concierge-preview"
             variant="text"
             className="font-editorial text-[19px] italic text-ivory decoration-champagne md:text-[21px]"
           >

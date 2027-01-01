@@ -8,5 +8,6 @@ image-search/
 .env
 .env.local
 .env.*.local
+/generated/
 *.tsbuildinfo
 next-env.d.ts

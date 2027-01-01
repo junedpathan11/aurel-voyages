@@ -1,6 +1,6 @@
 # Aurel Voyages — Design and Motion Specification (M1)
 
-**Status:** M1 correction candidate; the M1 visual direction and seven-JPEG review are complete, with final correction review pending; **not approved for merging**.
+**Status:** M1 was independently reviewed, approved and merged (PR #1, verified main SHA `25c5cc9a44b1833d2fa68fa4863351d0126a291c`); the M1 visual direction and seven-JPEG review are complete. M2 (data layer and public pages) is implemented in the current candidate and awaits independent review; it is not merged.
 **Normative companion:** `docs/Aurel-Voyages-Design-and-Architecture-Handoff.md` (Revision 3), with changes against the previously approved baseline in `docs/handoff-baseline.md`.
 **Token source of truth:** `lib/tokens.ts` and `app/globals.css` (`@theme`).
 
@@ -44,7 +44,7 @@ The hero uses a larger responsive clamp while preserving the same line-height sa
 
 4px base spacing scale (4, 8, 12, 16, 24, 32, 48, 64, 96, 128); 1280px max container; gutters 64px desktop / 32px tablet / 20px mobile; 12-column desktop grid; 4px control radius, 12px card radius; 80px desktop header, 64px mobile header; primary controls 48px desktop / 52px mobile minimum height. Reference viewports are 1440×1000 and 390×844; tests also cover 360, 768 and 1024px. The overlaid header and hero together use the full viewport height, with a 720px desktop minimum and `100vh` fallback before `100svh`.
 
-## Shared components and preview boundaries (M1)
+## Shared components and preview boundaries (M1, updated for M2)
 
 | Component / route | Responsibility |
 |---|---|
@@ -60,7 +60,7 @@ The hero uses a larger responsive clamp while preserving the same line-height sa
 | `Reveal` | Transform-only Motion scroll reveal; opacity stays 1 so focusable descendants remain visible |
 | `SiteFooter` | Brand note, demo-content disclosure and accessible Image credits disclosure |
 
-The homepage does not contain the design-specimen section. The reviewer route is not an M2 customer route. Destination, planner and concierge links use real in-page static sections; no `/destinations`, `/journeys/[slug]`, `/planner` or `/concierge` route is introduced.
+The homepage does not contain the design-specimen section. The reviewer route is not a customer route. As of M2 the homepage destination cards and featured journey use functional database-backed routes (`/destinations`, `/destinations/[slug]`, `/journeys/[slug]`); planner and concierge remain honest homepage preview anchors (`/#planner-preview`, `/#concierge-preview`) until M3/M4, and no `/planner` or `/concierge` route is introduced.
 
 ## Motion choreography
 
@@ -70,7 +70,7 @@ Motion is implemented with **Motion (`motion/react`) and CSS only**. Easing: `cu
 2. **Typography** — `.hero-line` staggered noninteractive headline reveal: 900ms opacity 0→1 and translateY 22px→0, 115ms line stagger, 160ms initial delay.
 3. **Scroll interactions** — `Reveal` uses `whileInView` (`once`, 8% threshold), 650ms and a 20px rise. Opacity remains 1 throughout, so links and other focusable descendants are never hidden while waiting for reveal. Editorial section transitions use ivory/midnight bands and hairline rules rather than hidden content.
 4. **Navigation and cards** — menu entrance is a 220ms transform-only reveal; UI color transitions are 200ms; card image zoom is at most 1.045 over 600ms. The mobile drawer is a non-modal native disclosure with JS and a normal-flow native fallback without JS. With JS it retains the approved fixed appearance below the 64px header to the viewport bottom with internal scrolling.
-5. **Journey details (planned M2)** — Day-by-day editorial storytelling and keyboard-accessible gallery transitions; no autoplay.
+5. **Journey details (M2)** — Day-by-day editorial storytelling and keyboard-accessible gallery transitions; no autoplay. Implemented in M2 with the ordered itinerary timeline and shared `Gallery` component (buttons, arrow keys, thumbnails, polite live counter; plain captioned figure for single-image journeys).
 6. **Planner (planned M3)** — Smooth stop reordering, accordion transitions and animated summary updates; deterministic rules are unchanged and no planner is active in M1.
 
 ### Reduced motion, keyboard and performance

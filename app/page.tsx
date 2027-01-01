@@ -2,24 +2,26 @@ import { FeaturedJourney } from "@/components/featured-journey";
 import { Hero } from "@/components/hero";
 import { JourneyCollection } from "@/components/journey-collection";
 import { PreviewSections } from "@/components/preview-sections";
-import type { NavLink } from "@/components/site-header";
+import { getDestinations, getFeaturedJourney } from "@/lib/data";
 
 /**
- * M1 static design and content preview. Only in-page sections exist here;
- * canonical customer routes and interactive flows belong to M2–M5.
+ * Homepage (M2): cinematic hero retained from M1; destination collection and
+ * featured journey are server-rendered from PostgreSQL via `lib/data.ts`.
+ * Planner/concierge remain honest homepage preview sections (M3/M4).
  */
-const previewNavLinks: readonly NavLink[] = [
-  { label: "Destinations", href: "#destinations" },
-  { label: "Planner", href: "#planner-preview" },
-  { label: "Concierge", href: "#concierge-preview" },
-] as const;
+export const revalidate = 3600;
 
-export default function HomePage() {
+export default async function HomePage() {
+  const [destinations, featuredJourney] = await Promise.all([
+    getDestinations(),
+    getFeaturedJourney(),
+  ]);
+
   return (
     <main>
-      <Hero navLinks={previewNavLinks} />
-      <JourneyCollection />
-      <FeaturedJourney />
+      <Hero />
+      <JourneyCollection destinations={destinations} />
+      <FeaturedJourney journey={featuredJourney} />
       <PreviewSections />
     </main>
   );

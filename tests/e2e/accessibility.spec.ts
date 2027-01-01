@@ -25,6 +25,22 @@ test("axe WCAG 2.2 check with the mobile menu closed", async ({ page }) => {
   expect(results.violations).toEqual([]);
 });
 
+test("axe WCAG 2.2 checks on M2 public pages", async ({ page }) => {
+  for (const route of [
+    "/destinations",
+    "/destinations/amalfi-coast",
+    "/destinations/rajasthan",
+    "/journeys/amalfi-at-your-own-pace",
+    "/journeys/kyoto-in-stillness",
+  ]) {
+    await page.goto(route);
+    await page.evaluate(() => document.fonts.ready);
+    const results = await new AxeBuilder({ page }).withTags([...wcagTags]).analyze();
+    expect(results.violations, `axe violations on ${route}`).toEqual([]);
+    await expectViewportBounds(page);
+  }
+});
+
 test("axe WCAG 2.2 check with the mobile menu open", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "chromium-mobile", "Mobile drawer only");
   await page.goto("/");

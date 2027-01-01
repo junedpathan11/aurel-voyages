@@ -18,7 +18,7 @@ const motionPlan = [
   { number: "02", title: "Typography", detail: "Gentle staggered headline reveal with opacity and transform only." },
   { number: "03", title: "Scroll", detail: "Focus-safe editorial reveals; no hidden interactive descendants." },
   { number: "04", title: "Cards", detail: "Restrained image zoom on hover; smooth button and link transitions." },
-  { number: "05", title: "Journey details", detail: "Day-by-day storytelling and keyboard-accessible gallery (M2)." },
+  { number: "05", title: "Journey details", detail: "Day-by-day storytelling and keyboard-accessible gallery — implemented in M2 from PostgreSQL." },
   { number: "06", title: "Planner", detail: "Smooth stop reordering, accordions and animated summary (M3)." },
 ] as const;
 
@@ -37,8 +37,8 @@ export function DesignSpecimens() {
             </h2>
           </div>
           <p className="max-w-[46ch] text-[13px] leading-relaxed text-muted">
-            M1 visual direction and JPEG review completed; this correction candidate is prepared for
-            final independent review. This reviewer-only page is separate from the customer-facing
+            M1 visual direction and JPEG review completed and merged; M2 public pages now render
+            this system from PostgreSQL. This reviewer-only page is separate from the customer-facing
             homepage. Link specimens return to the M1 preview collection.
           </p>
         </div>
@@ -139,7 +139,7 @@ export function DesignSpecimens() {
           <p className="eyebrow text-gold-text">Review boundary</p>
           <p className="max-w-[68ch] text-[13px] leading-relaxed text-muted">
             This page is an M1 design reference only. It is not a customer journey, planner or
-            concierge flow; return to the <Link href="/" className="underline decoration-gold-text underline-offset-4">static homepage preview</Link>.
+            concierge flow; return to the <Link href="/" className="underline decoration-gold-text underline-offset-4">homepage</Link>.
           </p>
         </div>
       </div>
