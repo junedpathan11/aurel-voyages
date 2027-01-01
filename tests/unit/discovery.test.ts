@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import type { JourneyStyle, Region } from "@/lib/content";
+import type { DiscoveryQuery } from "@/lib/discovery";
 import {
   buildDiscoveryHref,
   buildDiscoverySearchParams,
+  canonicalizeDiscoveryQuery,
   filterDestinations,
   hasActiveFilters,
   normalizeDiscoveryQuery,
@@ -96,6 +98,55 @@ describe("discovery query normalization", () => {
     expect(toggleFilter(base.regions, "Asia")).toEqual(["Asia"]);
     expect(base.regions).toEqual([]);
     expect(toggleFilter(["Asia"], "Asia")).toEqual([]);
+  });
+});
+
+describe("canonical query identity", () => {
+  it("reorders click-order facets into database catalog order", () => {
+    expect(
+      canonicalizeDiscoveryQuery(
+        { q: "kyoto", regions: ["Europe", "Asia"], styles: ["Wellness", "Heritage"] },
+        REGIONS,
+        STYLES,
+      ),
+    ).toEqual({
+      q: "kyoto",
+      regions: ["Asia", "Europe"],
+      styles: ["Heritage", "Wellness"],
+    });
+  });
+
+  it("matches the href the server derives from equivalent raw params", () => {
+    const intended: DiscoveryQuery = {
+      q: "  Kyoto ",
+      regions: ["Europe", "Asia"],
+      styles: ["Wellness", "Heritage"],
+    };
+    const clientHref = buildDiscoveryHref(canonicalizeDiscoveryQuery(intended, REGIONS, STYLES));
+    const serverHref = buildDiscoveryHref(
+      normalizeDiscoveryQuery(
+        { q: "kyoto", region: "Europe,Asia", style: "Wellness,Heritage" },
+        REGIONS,
+        STYLES,
+      ),
+    );
+    expect(clientHref).toBe(serverHref);
+    expect(clientHref).toBe("/destinations?q=kyoto&region=Asia%2CEurope&style=Heritage%2CWellness");
+  });
+
+  it("is idempotent and never mutates its input", () => {
+    const intended: DiscoveryQuery = {
+      q: "KYOTO",
+      regions: ["Africa", "Asia"],
+      styles: ["Nature", "Culture"],
+    };
+    const once = canonicalizeDiscoveryQuery(intended, REGIONS, STYLES);
+    expect(canonicalizeDiscoveryQuery(once, REGIONS, STYLES)).toEqual(once);
+    expect(intended).toEqual({
+      q: "KYOTO",
+      regions: ["Africa", "Asia"],
+      styles: ["Nature", "Culture"],
+    });
   });
 });
 

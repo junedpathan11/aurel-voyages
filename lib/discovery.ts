@@ -77,6 +77,27 @@ export function normalizeDiscoveryQuery(
   };
 }
 
+/**
+ * Canonical identity for a client-intended query: search text normalized
+ * exactly as the server normalizes it, and Region/Style tokens ordered by
+ * the database-derived catalog lists. The client must navigate (and compare
+ * navigation identities) with this canonical form — otherwise a click-order
+ * query such as `region=Europe,Asia` differs textually from the server's
+ * normalized `region=Asia,Europe` and a legitimate confirmation is
+ * mistaken for an external navigation. Never mutates the input.
+ */
+export function canonicalizeDiscoveryQuery(
+  query: DiscoveryQuery,
+  availableRegions: readonly Region[],
+  availableStyles: readonly JourneyStyle[],
+): DiscoveryQuery {
+  return {
+    q: normalizeSearch({ q: query.q }),
+    regions: availableRegions.filter((region) => query.regions.includes(region)),
+    styles: availableStyles.filter((style) => query.styles.includes(style)),
+  };
+}
+
 export function hasActiveFilters(query: DiscoveryQuery): boolean {
   return query.q.length > 0 || query.regions.length > 0 || query.styles.length > 0;
 }

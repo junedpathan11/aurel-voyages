@@ -65,7 +65,7 @@ Production verification:
 ```bash
 npm run typecheck
 npm run lint
-npm run test:unit          # Vitest unit tests (83 tests)
+npm run test:unit          # Vitest unit tests (88 tests)
 TEST_DATABASE_URL=postgresql://.../aurel_test npm run test:integration   # dedicated test database only; the suite refuses the runtime DATABASE_URL and any nonempty database it did not bootstrap (ownership marker), and never drops schemas or tables
 npm run build              # runs `prisma generate` first; requires DATABASE_URL + seeded DB
 npm run test:e2e           # Playwright against `next start` (run `npm run build` first)

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import {
   buildDiscoveryHref,
+  canonicalizeDiscoveryQuery,
   normalizeDiscoveryQuery,
   toggleFilter,
   type DiscoveryQuery,
@@ -76,8 +77,17 @@ export function DiscoveryFilters({ query, regions, styles }: DiscoveryFiltersPro
   };
 
   const pushQuery = (next: DiscoveryQuery) => {
-    applyIntended(next);
-    const href = buildDiscoveryHref(next);
+    // Canonicalize with the database-derived catalog ordering BEFORE URL
+    // generation and identity bookkeeping, so the href we issue, record
+    // and later compare against the server-normalized prop are the same
+    // string (e.g. Asia,Europe — never click-order Europe,Asia).
+    const canonical = canonicalizeDiscoveryQuery(
+      next,
+      catalogRef.current.regions,
+      catalogRef.current.styles,
+    );
+    applyIntended(canonical);
+    const href = buildDiscoveryHref(canonical);
     if (href === lastPushedHrefRef.current) return;
     intentSeqRef.current += 1;
     const seq = intentSeqRef.current;
@@ -100,7 +110,12 @@ export function DiscoveryFilters({ query, regions, styles }: DiscoveryFiltersPro
   // browser back/forward) synchronously at activation time: supersede all
   // earlier intents, cancel any pending debounced search, and reset the
   // intended query/input to the target — no server round-trip required.
-  const adoptExternalIntent = (adopted: DiscoveryQuery) => {
+  const adoptExternalIntent = (adoptedInput: DiscoveryQuery) => {
+    const adopted = canonicalizeDiscoveryQuery(
+      adoptedInput,
+      catalogRef.current.regions,
+      catalogRef.current.styles,
+    );
     intentSeqRef.current += 1;
     const href = buildDiscoveryHref(adopted);
     expectedExternalHrefRef.current = href;

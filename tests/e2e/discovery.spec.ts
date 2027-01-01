@@ -342,6 +342,70 @@ test("Clear filters cancels a pending debounced search instead of resurrecting i
 });
 
 
+
+test("reverse-order Region selection confirms canonically and preserves newer pending search", async ({
+  page,
+}) => {
+  await openDestinations(page);
+  const europe = page.locator('[data-region-chip="Europe"]');
+  const asia = page.locator('[data-region-chip="Asia"]');
+  const search = page.getByRole("searchbox");
+
+  await europe.click();
+  await page.waitForURL(/[?&]region=Europe$/);
+  await expect(visibleCards(page)).toHaveCount(1);
+
+  // Select Asia second (click order Europe,Asia) with its response held,
+  // then type newer pending search input before releasing it.
+  const held = await holdNavigationResponses(page);
+  await asia.click();
+  await expect.poll(() => held.responses.length).toBeGreaterThanOrEqual(1);
+  await search.fill("kyoto");
+  await expect(search).toHaveValue("kyoto");
+
+  // The server confirms region=Asia,Europe (catalog order). That canonical
+  // identity must match the issued navigation, not be treated as an
+  // external navigation that erases the pending search or its debounce.
+  held.release();
+  await page.waitForURL(/[?&]q=kyoto&region=Asia%2CEurope/);
+  await expect(search).toHaveValue("kyoto");
+  await expect(asia).toHaveAttribute("aria-pressed", "true");
+  await expect(europe).toHaveAttribute("aria-pressed", "true");
+  await expect(visibleCards(page)).toHaveCount(1);
+  await expect(page.locator('[data-destination-card="kyoto"]')).toBeVisible();
+});
+
+test("reverse-order Style selection confirms canonically and preserves newer pending search", async ({
+  page,
+}) => {
+  await openDestinations(page);
+  const wellness = page.locator('[data-style-chip="Wellness"]');
+  const heritage = page.locator('[data-style-chip="Heritage"]');
+  const search = page.getByRole("searchbox");
+
+  await wellness.click();
+  await page.waitForURL(/[?&]style=Wellness$/);
+  await expect(visibleCards(page)).toHaveCount(1);
+
+  // Select Heritage second (click order Wellness,Heritage) with its
+  // response held, then type newer pending search input before release.
+  const held = await holdNavigationResponses(page);
+  await heritage.click();
+  await expect.poll(() => held.responses.length).toBeGreaterThanOrEqual(1);
+  await search.fill("rajasthan");
+  await expect(search).toHaveValue("rajasthan");
+
+  // Server canonical order is Heritage,Wellness; the confirmation must
+  // preserve the newer search input and its pending debounce.
+  held.release();
+  await page.waitForURL(/[?&]q=rajasthan&style=Heritage%2CWellness/);
+  await expect(search).toHaveValue("rajasthan");
+  await expect(heritage).toHaveAttribute("aria-pressed", "true");
+  await expect(wellness).toHaveAttribute("aria-pressed", "true");
+  await expect(visibleCards(page)).toHaveCount(1);
+  await expect(page.locator('[data-destination-card="rajasthan"]')).toBeVisible();
+});
+
 test("Clear filters after revisiting a previously issued URL does not resurrect the pending search", async ({
   page,
 }) => {
