@@ -46,24 +46,24 @@ Tested with **Node.js v22.22.3 and npm 10.9.8**. The supported range is **Node.j
 ```bash
 cp .env.example .env       # then set DATABASE_URL to your PostgreSQL instance
 npm ci
-npm run db:setup           # prisma migrate deploy && prisma db seed
+npm run db:setup           # prisma generate && migrate deploy && seed
 npm run dev                # http://localhost:3000
 ```
 
-`db:setup` applies the committed migration and seeds the canonical dataset. It is safe to re-run: migrations are tracked by Prisma and the seed upserts by canonical id.
+`db:setup` generates the Prisma client first (so a fresh checkout works with no manual ordering), applies the committed migration (`prisma migrate deploy`) and seeds the canonical dataset. `npm run db:seed` likewise regenerates the client before seeding. Seeding is **non-destructive and transactional**: it upserts the canonical 4 destinations, 6 journeys and 31 itinerary items and verifies the exact expected data inside the same transaction — if the database contains unexpected rows the seed fails and rolls back without deleting anything. Resetting a database to the canonical dataset is a separate, explicit operation: `npm run db:reset -- --confirm` (it refuses to run without `--confirm` or `ALLOW_DB_RESET=1`).
 
 Production verification:
 
 ```bash
 npm run typecheck
 npm run lint
-npm run test               # Vitest unit tests (integration suite skips without DATABASE_URL)
-DATABASE_URL=... npm run test:integration   # requires a migrated + seeded database
+npm run test:unit          # Vitest unit tests (24 tests)
+TEST_DATABASE_URL=postgresql://.../aurel_test npm run test:integration   # dedicated test database only; the suite refuses the runtime DATABASE_URL and bootstraps its own schema
 npm run build              # runs `prisma generate` first; requires DATABASE_URL + seeded DB
 npm run test:e2e           # Playwright against `next start` (run `npm run build` first)
 ```
 
-**Build-time database requirement:** because public pages use `generateStaticParams` with ISR (`revalidate = 3600`), `next build` queries PostgreSQL at build time. `DATABASE_URL` must point at a migrated, seeded database during production builds; content then revalidates hourly. If the database is unreachable at request time after deployment, pages surface the error boundary rather than stale mock content.
+**Build-time and ISR database behaviour:** public pages use `generateStaticParams` with ISR (`revalidate = 3600`), so `next build` queries PostgreSQL at build time and `DATABASE_URL` must point at a migrated, seeded database during production builds — an unreachable database fails the build rather than falling back to mock content. After deployment the failure modes differ by cache state: a request that cannot be served from cache (first hit, or an expired page with no cached copy) surfaces the branded error boundary (`app/error.tsx`) when the database is unreachable, while a failed hourly ISR revalidation of an already-cached page serves the stale cached page and retries in the background, so content stays available but may be outdated until a revalidation succeeds. `lib/data.ts` throws on any database failure; there is no static or mock fallback anywhere.
 
 Playwright uses the standard browser installed by `npx playwright install chromium`. In restricted sandboxes where that CDN is unreachable, checks can point at a locally available Chromium via `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` and `PLAYWRIGHT_CHROMIUM_LIB_PATH`; those variables are optional with a normal Playwright browser install. Exact command results, environment versions and limitations are in [docs/verification.md](docs/verification.md).
 
@@ -83,6 +83,14 @@ M2 set (homepage, listing, destination detail, featured journey detail):
 
 - `evidence/desktop-home.png`, `evidence/desktop-destinations.png`, `evidence/desktop-destination-amalfi-coast.png`, `evidence/desktop-journey-amalfi-at-your-own-pace.png` — 1440×1000
 - `evidence/mobile-home.png`, `evidence/mobile-destinations.png`, `evidence/mobile-destination-amalfi-coast.png`, `evidence/mobile-journey-amalfi-at-your-own-pace.png` — 390×844 (780×1688 at 2× scale)
+
+Full-page detail evidence, visible keyboard focus, and the open mobile menu on a detail page:
+
+- `evidence/desktop-destination-amalfi-coast-full.png`, `evidence/desktop-journey-amalfi-at-your-own-pace-full.png` — complete detail pages (journey cards, gallery, itinerary timeline)
+- `evidence/mobile-destination-amalfi-coast-full.png`, `evidence/mobile-journey-amalfi-at-your-own-pace-full.png`
+- `evidence/desktop-journey-card-focus.png`, `evidence/mobile-journey-card-focus.png` — Tab focus ring on a journey card
+- `evidence/desktop-journey-gallery-focus.png`, `evidence/mobile-journey-gallery-focus.png` — Tab focus on the gallery Next control
+- `evidence/mobile-detail-menu-open.png` — non-modal mobile disclosure open on the Kyoto detail page
 
 Regenerate with `npm run test:e2e:evidence` (requires a production build and seeded database).
 

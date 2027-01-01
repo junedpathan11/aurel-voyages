@@ -19,9 +19,9 @@ export function JourneyCard({ journey, destinationName, headingLevel = 3 }: Jour
   return (
     <article
       data-journey-card={journey.id}
-      className="group relative flex h-full flex-col overflow-hidden rounded-[12px] border border-charcoal/10 bg-ivory"
+      className="group relative flex h-full flex-col rounded-[12px] border border-charcoal/10 bg-ivory"
     >
-      <div className="relative aspect-[16/10] overflow-hidden bg-deep-teal">
+      <div className="relative aspect-[16/10] overflow-hidden rounded-t-[12px] bg-deep-teal">
         <Image
           src={journey.image}
           alt={journey.imageAlt}

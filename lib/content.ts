@@ -292,7 +292,7 @@ export const journeys: readonly Journey[] = [
     title: "Amalfi, at your own pace",
     summary: "A private villa above the sea, boat days and long evenings on the terrace.",
     overview:
-      "Seven days anchored by a private villa above Positano. Boat days reach Capri and the hidden coves of the coast, a morning in Ravello's clifftop gardens balances the sea days, and one afternoon is given to lemon groves and a kitchen table in the hills. Evenings belong to the terrace. This is the canonical featured journey, presented with its exact metadata everywhere it appears.",
+      "Seven days anchored by a private villa above Positano. Boat days reach Capri and the hidden coves of the coast, a morning in Ravello's clifftop gardens balances the sea days, and one afternoon is given to lemon groves and a kitchen table in the hills. Evenings belong to the terrace, and the coastline is taken slowly — this is the Amalfi journey in its fullest form.",
     durationDays: 7,
     nights: 6,
     style: "Coastal",
@@ -304,7 +304,7 @@ export const journeys: readonly Journey[] = [
       {
         src: "/images/amalfi-sunset.jpg",
         alt: "Positano's cliffside houses glowing in low sunset light above the Amalfi Coast",
-        caption: "Positano at sunset, from the villa terrace",
+        caption: "Positano at sunset",
       },
       {
         src: "/images/amalfi-hero-wide.jpg",
@@ -374,7 +374,7 @@ export const journeys: readonly Journey[] = [
       {
         src: "/images/amalfi-sunset.jpg",
         alt: "Positano's cliffside houses glowing in low sunset light above the Amalfi Coast",
-        caption: "Positano at sunset, from the villa terrace",
+        caption: "Positano at sunset",
       },
       {
         src: "/images/amalfi-hero-wide.jpg",

@@ -2,6 +2,7 @@ import { ButtonLink } from "@/components/button";
 import { DestinationCard } from "@/components/destination-card";
 import { Reveal } from "@/components/reveal";
 import type { DestinationSummary } from "@/lib/data";
+import { countWord } from "@/lib/format";
 
 const asymmetricClasses = [
   "md:col-span-5",
@@ -19,6 +20,9 @@ export function JourneyCollection({
 }: {
   destinations: readonly DestinationSummary[];
 }) {
+  // Both numbers are derived from the database-backed destination summaries
+  // (which carry relation-derived journey counts), never hardcoded.
+  const totalJourneys = destinations.reduce((sum, destination) => sum + destination.journeyCount, 0);
   return (
     <section
       id="destinations"
@@ -41,8 +45,9 @@ export function JourneyCollection({
             <span className="hairline-gold mt-7 block h-px w-14" aria-hidden="true" />
           </div>
           <p className="max-w-[36ch] text-[15px] leading-relaxed text-muted md:col-span-4 md:col-start-9 md:pb-2">
-            Four destinations, six considered journeys. Each is composed around quiet access,
-            exceptional stays and the freedom to linger.
+            {countWord(destinations.length)} destinations, {countWord(totalJourneys).toLowerCase()}{" "}
+            considered journeys. Each is composed around quiet access, exceptional stays and the
+            freedom to linger.
           </p>
         </div>
 

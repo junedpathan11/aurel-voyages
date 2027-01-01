@@ -3,6 +3,58 @@
 **Date:** 2026-12-31 (UTC)<br>
 **Scope:** M2 implementation candidate on branch `arena/bbb2f464-aurel-voyages`, based on verified main `25c5cc9a44b1833d2fa68fa4863351d0126a291c` (M1 merged via PR #1). This is an implementation report, not independent review or merge approval. The M1 record follows below and is preserved verbatim as the historical record.
 
+## M2 correction record — independent review findings M2-01…M2-05 (2026-12-31)
+
+The candidate at `8ebff90` received independent review (STOP, findings M2-01…M2-05). One scoped correction commit on the same branch (`arena/bbb2f464-aurel-voyages`, PR #2) addresses them. The original M2 record below is preserved unchanged as the historical record of the pre-correction candidate; where its counts or descriptions differ from this section (23 unit tests, `DATABASE_URL`-based integration suite, above-fold-only evidence), this section supersedes it. Approved acceptance criteria and canonical content (4 destinations, 6 journeys, 31 itinerary items, featured metadata `7 days · 6 nights · Private villa · Small group`, seven approved photographs) are unchanged.
+
+**M2-01 — reproducible Prisma setup.** `db:seed`, `db:setup` and `db:reset` now run `prisma generate` before importing any seed module, so a fresh checkout (no `generated/prisma`) seeds successfully — simulated locally by deleting `generated/` and running `npm run db:seed` against a fresh database (`Seeded 4 destinations, 6 journeys and 31 itinerary items`, client regenerated). **Blocker (unchanged, stated plainly): genuine `prisma migrate deploy` has NOT been executed in this sandbox and is not claimed as passed** — the Prisma CLI cannot download its native schema-engine (`binaries.prisma.sh` is unreachable; attempt failed with `request to https://binaries.prisma.sh/.../schema-engine.sha256 failed, reason: Client network socket disconnected before secure TLS connection was established`). A dummy engine binary was never used as verification. Independent local verification in a normal environment:
+
+```bash
+cp .env.example .env        # set DATABASE_URL to a fresh PostgreSQL database
+npm ci
+npm run db:setup            # prisma generate && prisma migrate deploy && prisma db seed
+npx prisma migrate status   # expect 20261231120000_init applied, no pending migrations
+npm run db:setup            # repeat: idempotent, still clean
+TEST_DATABASE_URL=postgresql://.../aurel_test npm run test:integration
+```
+
+In this sandbox the committed migration SQL was applied with `psql` to fresh PostgreSQL 16 databases instead and functionally verified (constraints, indexes, generated-client queries); migration history/schema compatibility under the real CLI remains for the independent run above.
+
+**M2-02 — seed safety.** The normal seed (`prisma/seed-data.ts` via `prisma/seed.ts`) never deletes rows: it upserts canonical data and verifies exact counts inside the **same transaction**, so unexpected data fails the seed with a full rollback (verified locally: with a rogue destination inserted and a canonical title altered, `db:seed` exited 1 with the title unchanged and the rogue row retained — no partial commit, no pruning). Destructive reset is a separate explicit command (`npm run db:reset -- --confirm`, or `ALLOW_DB_RESET=1`; without confirmation it deletes nothing — both verified). Integration tests now require an explicit dedicated `TEST_DATABASE_URL` naming a `*-test*` database different from the runtime `DATABASE_URL` (guard verified: pointing it at the runtime database is refused and leaves runtime data untouched; omitting it skips the suite). The rewritten suite bootstraps its own schema from the committed migration in the test database and covers canonical counts, derived 2/1/2/1 counts, canonical slugs/titles/durations, featured metadata, repeat-seed idempotency, unexpected-data rollback without pruning, FK/unique/CHECK rejection, ordered itinerary days, and empty schema-only inquiry tables.
+
+**M2-03 — accessibility.** (a) Journey-card focus: the stretched link no longer carries `overflow-hidden` (image wrapper is clipped instead), so the 2px gold focus ring renders fully outside the card edge. New `tests/e2e/keyboard.spec.ts` uses **real Tab traversal** to prove destination cards (listing + homepage) and journey cards are each exactly one keyboard stop in DOM order, captures computed outline geometry (2px, unclipped by viewport or ancestors) at first focus, and activates cards with Enter. (b) Detail-hero contrast: the detail-only scrim (flat wash + top gradient + bottom gradient + content band in `components/page-hero.tsx`; homepage hero untouched) was strengthened until **rendered** measurement passes WCAG AA on all ten canonical detail pages at 1440×1000 and 390×844 — wordmark, primary links, breadcrumbs, eyebrow, H1, lead and metadata, using the same full-box-minimum-over-photographed-pixels method as the M1 contrast test with alpha-composited effective foregrounds. Weakest measured region: **5.65:1** (Rajasthan destination eyebrow, desktop) and **7.40:1** (mobile); thresholds 4.5:1 small text / 3.0:1 large. Codified as a permanent e2e regression. (c) Cross-page mobile navigation: the non-modal `<details>` disclosure is regression-tested starting from detail pages (JS and no-JS) reaching `/destinations` and the `/#planner-preview` / `/#concierge-preview` homepage anchors, with Escape/toggle/focus-transfer behavior preserved. (d) Gallery: real-Tab order (Previous → Next → thumbnails, each once), visible focus, Enter/Space activation keeping focus on the control, arrow-key movement, and `aria-current` updates are covered in the keyboard spec and the pre-existing gallery test.
+
+**M2-04 — architecture/docs.** ISR (`revalidate = 3600` + `generateStaticParams`) is retained. Build-time DB failure (build fails; no fallback content), uncached-render DB failure (branded error boundary), and failed ISR revalidation of a cached page (stale page served while revalidation retries) are now documented distinctly in the README. The handoff status header gained an M2 review-correction supplement; historical records and acceptance criteria were not rewritten.
+
+**M2-05 — content and polish.** All displayed journey totals are derived from database relationships (`_count` journey counts): homepage collection heading, `/destinations` metadata and visible heading. Customer-facing copy no longer describes the implementation (featured-journey overview and destination-page sentence rewritten; a unit regression test forbids implementation vocabulary in canonical customer copy). Unsupported gallery captions were corrected (“Positano at sunset” — the removed “from the villa terrace” vantage claim does not appear in the photographs). Complete desktop/mobile detail evidence was regenerated: full-page destination and journey pages (journey cards, gallery, itinerary timeline), visible-focus captures for a journey card and gallery controls, and the open mobile menu on a detail page (table below).
+
+### Correction check results (actual)
+
+| Check | Actual result |
+|---|---|
+| `npm run typecheck` | Passed |
+| `npm run lint` | Passed |
+| `npm run test:unit` | **5 files passed; 24/24 tests passed** (includes customer-copy regression) |
+| `npm run test:integration` (dedicated `TEST_DATABASE_URL`) | **1 file passed; 8/8 tests passed** (8 skipped without `TEST_DATABASE_URL`; runtime-database target refused by guard) |
+| Fresh-checkout seed simulation | `generated/` deleted → `db:seed` regenerated client and seeded 4/6/31 on a fresh database |
+| Seed rollback / reset probes | Rogue-data seed: exit 1, rollback, no pruning. `db:reset` without `--confirm`: no deletion. With `--confirm`: canonical 4/6/31 restored |
+| `npm run build` | Passed; 16/16 static pages generated (only the known `metadataBase` warning) |
+| `npx playwright test` (full suite, production server) | **80 tests discovered: 61 passed, 19 intentionally skipped (project gates), 0 failed** (2.6m). Includes new `keyboard.spec.ts` (desktop 4 passed/2 skipped, mobile 6 passed), detail-hero contrast regression on all 10 routes in both projects, and regenerated evidence. M1 regressions (navigation, contrast, axe, bounds) pass unchanged |
+
+### Correction evidence additions
+
+| File | Pixel dimensions | Shows |
+|---|---:|---|
+| `evidence/desktop-destination-amalfi-coast-full.png` | 1440×2603 | Full Amalfi destination page incl. journey cards |
+| `evidence/desktop-journey-amalfi-at-your-own-pace-full.png` | 1440×4395 | Full featured journey page incl. gallery + itinerary |
+| `evidence/mobile-destination-amalfi-coast-full.png` | 780×6374 | Mobile destination page (390 CSS px) |
+| `evidence/mobile-journey-amalfi-at-your-own-pace-full.png` | 780×10094 | Mobile journey page |
+| `evidence/desktop-journey-card-focus.png` / `evidence/mobile-journey-card-focus.png` | 608×633 / 780×1062 | Unclipped Tab focus ring on a journey card |
+| `evidence/desktop-journey-gallery-focus.png` / `evidence/mobile-journey-gallery-focus.png` | 868×767 / 780×994 | Tab focus on gallery Next control |
+| `evidence/mobile-detail-menu-open.png` | 780×1688 | Non-modal disclosure open on the Kyoto detail page |
+
+Remaining limitation: genuine `prisma migrate deploy` (and `migrate status` repeat-run) still requires the independent normal-environment run listed under M2-01 above; everything else in M2-01…M2-05 is verified locally as recorded here. Browser verification remains Chromium-only and does not replace a manual accessibility audit.
+
 ## Environment
 
 | Item | Version / command |

@@ -3,14 +3,22 @@ import { DestinationCard } from "@/components/destination-card";
 import { Reveal } from "@/components/reveal";
 import { SiteHeader } from "@/components/site-header";
 import { getDestinations } from "@/lib/data";
+import { countWord } from "@/lib/format";
 
 export const revalidate = 3600;
 
-export const metadata: Metadata = {
-  title: "Destinations",
-  description:
-    "Four canonical destinations — Kyoto, Rajasthan, the Amalfi Coast and Cape Town — with six considered Aurel Voyages journeys between them.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const destinations = await getDestinations();
+  const totalJourneys = destinations.reduce(
+    (sum, destination) => sum + destination.journeyCount,
+    0,
+  );
+  const names = destinations.map((destination) => destination.name).join(", ");
+  return {
+    title: "Destinations",
+    description: `${countWord(destinations.length)} destinations — ${names} — with ${countWord(totalJourneys).toLowerCase()} considered Aurel Voyages journeys between them.`,
+  };
+}
 
 /**
  * Destination listing (M2): premium editorial heading and a two-column
@@ -41,7 +49,8 @@ export default async function DestinationsPage() {
                 <span className="hairline-gold mt-7 block h-px w-14" aria-hidden="true" />
               </div>
               <p className="max-w-[38ch] text-[15px] leading-relaxed text-muted md:col-span-4 md:pb-2">
-                Four destinations, {totalJourneys} considered journeys. Each is composed around
+                {countWord(destinations.length)} destinations, {countWord(totalJourneys).toLowerCase()}{" "}
+                considered journeys. Each is composed around
                 quiet access, exceptional stays and the freedom to linger.
               </p>
             </div>

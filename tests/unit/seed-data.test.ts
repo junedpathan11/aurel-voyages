@@ -77,6 +77,23 @@ describe("canonical seed data integrity (prisma/seed.ts source)", () => {
     }
   });
 
+it("keeps customer-facing copy free of implementation-oriented language (M2-05)", () => {
+    const implementationLanguage = /\b(canonical|metadata|seed|seeding|database|relational|derived from|PostgreSQL|Prisma)\b/i;
+    for (const destination of destinations) {
+      expect(destination.description, destination.id).not.toMatch(implementationLanguage);
+      expect(destination.tagline, destination.id).not.toMatch(implementationLanguage);
+    }
+    for (const journey of journeys) {
+      expect(journey.overview, journey.id).not.toMatch(implementationLanguage);
+      expect(journey.summary, journey.id).not.toMatch(implementationLanguage);
+      for (const image of journey.galleryImages) {
+        // No unsupported vantage claims (e.g. "from the villa terrace").
+        expect(image.caption, `${journey.id}:${image.src}`).not.toMatch(/terrace/i);
+        expect(image.caption, `${journey.id}:${image.src}`).not.toMatch(implementationLanguage);
+      }
+    }
+  });
+
   it("links every journey to a canonical destination", () => {
     const destinationIds = new Set(destinations.map((d) => d.id));
     for (const journey of journeys) {

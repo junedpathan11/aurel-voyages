@@ -87,8 +87,7 @@ export default async function DestinationDetailPage({ params }: DestinationPageP
             </p>
             <p className="mt-6 max-w-[58ch] text-[14px] leading-relaxed text-muted">
               {destination.name} is presented as illustrative demo content: no availability,
-              pricing or booking is offered. Journey counts are derived from the journeys linked
-              to this destination.
+              pricing or booking is offered.
             </p>
           </div>
           {secondaryImage ? (
