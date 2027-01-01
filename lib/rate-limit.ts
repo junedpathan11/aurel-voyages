@@ -143,18 +143,69 @@ export function normalizeLocalClientIdentifier(value: string): string {
   return normalized;
 }
 
+const DOCUMENTED_RATE_LIMIT_PLACEHOLDERS = new Set([
+  "replace-with-a-long-random-server-only-secret",
+  "playwright-only-rate-limit-secret-32chars",
+  "your-rate-limit-secret",
+  "your-rate-limit-secret-here",
+  "change-me-rate-limit-secret",
+  "example-rate-limit-secret",
+  "example-secret",
+  "placeholder",
+  "changeme",
+]);
+
 export function requireRateLimitSecret(env: RateLimitEnvironment): string {
   const secret = env.RATE_LIMIT_SECRET;
   // A long, random server-side secret is required in every mode. There is no
-  // insecure fallback and no secret is included in errors or logs.
-  if (!secret || secret.trim().length < 32) throw new RateLimitConfigurationError();
+  // insecure fallback and no secret is included in errors or logs. Reject the
+  // values used in setup examples as well as obvious repeated-character
+  // placeholders, even when they happen to exceed the minimum length.
+  const normalized = secret?.trim().toLowerCase();
+  if (
+    !secret ||
+    !normalized ||
+    normalized.length < 32 ||
+    DOCUMENTED_RATE_LIMIT_PLACEHOLDERS.has(normalized) ||
+    normalized.includes("replace-with") ||
+    normalized.includes("placeholder") ||
+    /^(.)\1+$/.test(normalized)
+  ) {
+    throw new RateLimitConfigurationError();
+  }
   return secret;
+}
+
+function isLoopbackHostname(hostname: string): boolean {
+  const normalized = hostname.trim().toLowerCase().replace(/^\[|\]$/g, "").replace(/\.$/, "");
+  return (
+    normalized === "localhost" ||
+    normalized === "::1" ||
+    (isIP(normalized) === 4 && normalized.startsWith("127."))
+  );
+}
+
+/** Local/test identity is available only to a loopback request/Host pair. */
+function isLoopbackRequest(request: Request): boolean {
+  try {
+    const requestUrl = new URL(request.url);
+    if (!isLoopbackHostname(requestUrl.hostname)) return false;
+    const host = request.headers.get("host");
+    if (host && !isLoopbackHostname(new URL(`${requestUrl.protocol}//${host}`).hostname)) {
+      return false;
+    }
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 /**
  * Resolve identity only from an explicitly trusted deployment signal.
  * Production defaults to Vercel; local/test mode is isolated by NODE_ENV and,
- * for a production-mode local server, an additional explicit opt-in.
+ * for a production-mode local server, an additional explicit opt-in. The E2E
+ * server also binds to loopback; this request check prevents an accidentally
+ * exposed local-mode server from minting identity for a non-loopback client.
  */
 export function resolveTrustedClientIdentifier(
   request: Request,
@@ -162,10 +213,13 @@ export function resolveTrustedClientIdentifier(
 ): string {
   const mode = env.RATE_LIMIT_IDENTITY_MODE ?? (env.NODE_ENV === "production" ? "vercel" : "local");
   if (mode === "local") {
-    if (env.VERCEL === "1") throw new TrustedIdentityError();
+    // Any affirmative platform signal fails closed; local/test identity can
+    // never be enabled on Vercel, including an explicit local opt-in.
+    if (env.VERCEL && env.VERCEL !== "0") throw new TrustedIdentityError();
     if (env.NODE_ENV === "production" && env.RATE_LIMIT_ALLOW_LOCAL_IDENTITY !== "1") {
       throw new TrustedIdentityError();
     }
+    if (!isLoopbackRequest(request)) throw new TrustedIdentityError();
     const supplied = request.headers.get(LOCAL_CLIENT_ID_HEADER);
     const fallback = env.RATE_LIMIT_LOCAL_CLIENT_ID?.trim() || "local-development";
     return normalizeLocalClientIdentifier(supplied ?? fallback);
@@ -231,11 +285,14 @@ export async function consumeInquiryRateLimit({
   clientIdentifier,
   secret,
   now,
+  responseNow,
   repository,
 }: {
   clientIdentifier: string;
   secret: string;
   now: Date;
+  /** Optional response-time clock; defaults to the consumption timestamp. */
+  responseNow?: () => Date;
   repository: InquiryRateLimitRepository;
 }): Promise<RateLimitDecision> {
   const window = getInquiryFixedWindow(now);
@@ -265,10 +322,14 @@ export async function consumeInquiryRateLimit({
     }
   }
 
+  // Repository and cleanup work can cross a fixed-window boundary. Read the
+  // injected response clock only now, but retain the window that consumed this
+  // attempt; never silently move the retry deadline to a later window.
+  const responseTime = responseNow ? responseNow() : now;
   return {
     allowed: count <= INQUIRY_RATE_LIMIT_MAX_ATTEMPTS,
     count,
-    retryAfterSeconds: retryAfterSeconds(now, window.end),
+    retryAfterSeconds: retryAfterSeconds(responseTime, window.end),
     window,
   };
 }

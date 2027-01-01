@@ -1,17 +1,29 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { expectViewportBounds } from "./helpers";
+import { expectViewportBounds, mobileMenuPanel, mobileMenuSummary } from "./helpers";
+import { identityForTest, registerE2EEmail } from "./identity";
 
-const wcagTags = ["wcag2a", "wcag22aa"] as const;
+const wcagTags = [
+  "wcag2a",
+  "wcag2aa",
+  "wcag21a",
+  "wcag21aa",
+  "wcag22a",
+  "wcag22aa",
+] as const;
 let clientId = "";
 
-const validInquiry = () => ({
-  name: "Ada Lovelace",
-  email: `concierge-${Date.now()}-${Math.random().toString(36).slice(2)}@example.com`,
-  interest: "Kyoto, in stillness",
-  message: "I would like to plan a quiet journey.",
-  website: "",
-});
+const validInquiry = () => {
+  const email = `concierge-${Date.now()}-${Math.random().toString(36).slice(2)}@e2e.invalid`;
+  registerE2EEmail(clientId, email);
+  return {
+    name: "Ada Lovelace",
+    email,
+    interest: "Kyoto, in stillness",
+    message: "I would like to plan a quiet journey.",
+    website: "",
+  };
+};
 
 function identityHeaders(): Record<string, string> {
   return { "x-aurel-test-client-id": clientId };
@@ -19,8 +31,8 @@ function identityHeaders(): Record<string, string> {
 
 test.beforeEach(async ({ page }, testInfo) => {
   // This header is honored only by the explicitly gated local/test identity
-  // mode. A fresh value per test makes repeated suite runs independent.
-  clientId = `e2e-${testInfo.testId}-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  // mode. Register each identity so teardown can remove only its HMAC rows.
+  clientId = identityForTest(testInfo, "concierge");
   await page.setExtraHTTPHeaders(identityHeaders());
 });
 
@@ -28,6 +40,7 @@ async function openConcierge(page: Page) {
   await page.goto("/concierge");
   await expect(page.getByRole("heading", { level: 1 })).toContainText("A journey shaped");
   await expect(page.locator("[data-concierge-form]")).toBeVisible();
+  await expect(page.locator("[data-concierge-submit]")).toBeEnabled();
 }
 
 async function fillValid(page: Page, inquiry = validInquiry()) {
@@ -99,28 +112,144 @@ test("valid submission shows an explicit demo-saved success state", async ({ pag
   await expect(page.locator("[data-concierge-success]")).toContainText("no booking was confirmed");
   await expect(page.locator("#concierge-name")).toHaveValue("");
   expect(new URL(page.url()).search).toBe("");
-  expect(inquiry.email).toContain("@example.com");
+  expect(inquiry.email).toContain("@e2e.invalid");
 });
 
-test("server field errors preserve every entered value", async ({ page }) => {
+test("held server validation focuses the first invalid enabled field and preserves every value", async ({
+  page,
+}) => {
   await openConcierge(page);
-  const inquiry = await fillValid(page);
-  await page.route("**/api/inquiries", (route) =>
-    route.fulfill({
+  const entered = { ...(await fillValid(page)), website: "leave-empty@example.com" };
+  await page.locator("#concierge-website").fill(entered.website);
+  let release = () => {};
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route("**/api/inquiries", async (route) => {
+    await gate;
+    await route.fulfill({
       status: 400,
       contentType: "application/json",
       body: JSON.stringify({
         error: "invalid_submission",
-        fields: { email: "Enter a valid email address." },
+        fields: {
+          email: "Enter a valid email address.",
+          message: "Please add a little more detail.",
+        },
       }),
-    }),
-  );
-  await submit(page);
-  await expect(page.locator("#concierge-email-error")).toHaveText("Enter a valid email address.");
-  await expect(page.locator("#concierge-name")).toHaveValue(inquiry.name);
-  await expect(page.locator("#concierge-email")).toHaveValue(inquiry.email);
-  await expect(page.locator("#concierge-message")).toHaveValue(inquiry.message);
-  await expect(page.locator("[data-concierge-error]")).toContainText("entries are still here");
+    });
+  });
+
+  try {
+    const requestPromise = page.waitForRequest(
+      (request) => request.url().endsWith("/api/inquiries") && request.method() === "POST",
+    );
+    await submit(page);
+    await requestPromise;
+    await expect(page.locator("[data-concierge-submit]")).toBeDisabled();
+    await expect(page.locator("#concierge-email")).toBeDisabled();
+    await expect(page.locator("[data-concierge-loading]")).toBeVisible();
+
+    release();
+    await expect(page.locator("[data-concierge-loading]")).toHaveCount(0);
+    const email = page.locator("#concierge-email");
+    await expect(email).toBeEnabled();
+    await expect(email).toHaveAttribute("aria-describedby", "concierge-email-error");
+    await expect(email).toHaveAttribute("aria-invalid", "true");
+    await expect(page.locator("#concierge-email-error")).toHaveText(
+      "Enter a valid email address.",
+    );
+    await expect(page.locator("#concierge-email-error")).toBeVisible();
+    await expect(email).toBeFocused();
+
+    await expect(page.locator("#concierge-name")).toHaveValue(entered.name);
+    await expect(email).toHaveValue(entered.email);
+    await expect(page.locator("#concierge-interest")).toHaveValue(entered.interest);
+    await expect(page.locator("#concierge-message")).toHaveValue(entered.message);
+    await expect(page.locator("#concierge-website")).toHaveValue(entered.website);
+    await expect(page.locator("[data-concierge-error]")).toContainText("entries are still here");
+
+    await email.scrollIntoViewIfNeeded();
+    const unobstructed = await email.evaluate((element) => {
+      const rect = element.getBoundingClientRect();
+      const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+      return element === hit || element.contains(hit);
+    });
+    expect(unobstructed).toBe(true);
+
+    const results = await new AxeBuilder({ page }).withTags([...wcagTags]).analyze();
+    expect(results.violations).toEqual([]);
+  } finally {
+    release();
+  }
+});
+
+test("server-rendered form has no native API action and starts inert", async ({ request }) => {
+  const response = await request.get("/concierge");
+  expect(response.status()).toBe(200);
+  const html = await response.text();
+  expect(html).not.toContain('action="/api/inquiries"');
+  expect(html).toContain("data-concierge-js-notice");
+  expect(html).toMatch(/<fieldset[^>]*disabled/);
+});
+
+test("no-JS concierge is inert and public navigation remains functional", async ({
+  browser,
+}, testInfo) => {
+  const context = await browser.newContext({
+    javaScriptEnabled: false,
+    viewport:
+      testInfo.project.name === "chromium-mobile"
+        ? { width: 390, height: 844 }
+        : { width: 1440, height: 1000 },
+  });
+  try {
+    const page = await context.newPage();
+    let apiPosts = 0;
+    page.on("request", (request) => {
+      if (request.url().endsWith("/api/inquiries") && request.method() === "POST") apiPosts += 1;
+    });
+    await page.goto("/concierge");
+    const form = page.locator("[data-concierge-form]");
+    const notice = page.locator("[data-concierge-js-notice]");
+    await expect(notice).toBeVisible();
+    await expect(notice).toContainText("JavaScript is required");
+    await expect(form.locator("fieldset")).toHaveAttribute("disabled", "");
+    await expect(page.locator("#concierge-name")).toBeDisabled();
+    await expect(form.locator("[data-concierge-submit]")).toBeDisabled();
+    await expect(form).toHaveAttribute("aria-busy", "true");
+    expect(await form.getAttribute("action")).toBeNull();
+    expect(await form.getAttribute("method")).toBeNull();
+    const noticePrecedesControls = await page.evaluate(() => {
+      const noticeElement = document.querySelector("[data-concierge-js-notice]");
+      const firstControl = document.querySelector("#concierge-name");
+      return Boolean(
+        noticeElement &&
+          firstControl &&
+          (noticeElement.compareDocumentPosition(firstControl) &
+            Node.DOCUMENT_POSITION_FOLLOWING),
+      );
+    });
+    expect(noticePrecedesControls).toBe(true);
+    // A forced pointer attempt still cannot activate a disabled native control.
+    await form.locator("[data-concierge-submit]").click({ force: true });
+    expect(apiPosts).toBe(0);
+
+    if (testInfo.project.name === "chromium-mobile") {
+      await page.locator(mobileMenuSummary).click();
+      await page.locator(`${mobileMenuPanel} a[href="/destinations"]`).click();
+    } else {
+      await page
+        .getByRole("navigation", { name: "Primary" })
+        .getByRole("link", { name: "Destinations", exact: true })
+        .click();
+    }
+    await page.waitForURL(/\/destinations$/);
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("Where to,");
+    expect(apiPosts).toBe(0);
+  } finally {
+    await context.close();
+  }
 });
 
 test("temporary API failures preserve values and do not retry automatically", async ({ page }) => {
@@ -208,6 +337,23 @@ test("rate-limited state includes Retry-After feedback and never auto-retries", 
   await expect(page.locator("[data-concierge-success]")).toHaveCount(0);
   await page.waitForTimeout(500);
   expect(requests).toBe(1);
+});
+
+test("concurrent HTTP attempts admit exactly ten and reject the rest with retry timing", async ({
+  request,
+}) => {
+  const inquiry = validInquiry();
+  const responses = await Promise.all(
+    Array.from({ length: 20 }, () =>
+      request.post("/api/inquiries", { data: inquiry, headers: identityHeaders() }),
+    ),
+  );
+  expect(responses.filter((response) => response.status() === 201)).toHaveLength(10);
+  const rejected = responses.filter((response) => response.status() === 429);
+  expect(rejected).toHaveLength(10);
+  for (const response of rejected) {
+    expect(Number(response.headers()["retry-after"])).toBeGreaterThan(0);
+  }
 });
 
 test("API rejects malformed, oversized, cross-origin and non-JSON attempts after counting", async ({

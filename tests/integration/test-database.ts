@@ -13,9 +13,10 @@ import { seedCanonicalData } from "@/prisma/seed-data";
  *   "test" and to differ from the runtime `DATABASE_URL` under normalized
  *   connection-URL identity (protocol `postgres:`/`postgresql:` unified,
  *   default PostgreSQL port 5432 applied, host case-insensitive, query
- *   parameters such as `?schema=` ignored). The runtime URL is loaded the
- *   same way as everywhere else (`dotenv/config`, imported by the suite
- *   before any environment is read).
+ *   parameters such as `?schema=` ignored; loopback aliases are normalized
+ *   conservatively). The runtime URL is loaded the same way as everywhere
+ *   else (`dotenv/config`, imported by the suite before any environment is
+ *   read).
  * - `bootstrapTestDatabase` inspects the `public` schema first:
  *   - EMPTY (no user relations): applies the committed migration, writes
  *     an ownership marker table, and seeds. This suite created everything
@@ -31,6 +32,7 @@ import { seedCanonicalData } from "@/prisma/seed-data";
  */
 
 export const TEST_BOOTSTRAP_MARKER_TABLE = "_aurel_test_bootstrap";
+export const E2E_TEST_SUITE = "aurel-e2e";
 
 /** Tables created by the committed migration (quoted, case-sensitive). */
 export const CANONICAL_TEST_TABLES = [
@@ -54,8 +56,9 @@ export interface DatabaseIdentity {
  * identify the same database when host (case-insensitive; percent-decoded
  * so unix-socket directories compare equal), effective port (explicit, or
  * the PostgreSQL default 5432), and database name all match. Credentials
- * and query parameters do not distinguish databases, so they are ignored —
- * the safe direction for the isolation guard.
+ * and query parameters do not distinguish databases, so they are ignored;
+ * loopback aliases are normalized to one conservative identity — the safe
+ * direction for the isolation guard.
  */
 export function parseDatabaseIdentity(url: string): DatabaseIdentity {
   let parsed: URL;
@@ -73,8 +76,18 @@ export function parseDatabaseIdentity(url: string): DatabaseIdentity {
   if (!database) {
     throw new Error(`Database connection URL has no database name: ${url}`);
   }
+  const hostname = decodeURIComponent(parsed.hostname)
+    .toLowerCase()
+    .replace(/^\[|\]$/g, "");
+  // Loopback aliases can name the same local PostgreSQL cluster. Normalize
+  // them conservatively so a test URL cannot disguise the runtime target as a
+  // different host; no DNS resolution is attempted for remote hosts.
+  const host =
+    hostname === "localhost" || hostname === "::1" || /^127\.\d+\.\d+\.\d+$/.test(hostname)
+      ? "loopback"
+      : hostname;
   return {
-    host: decodeURIComponent(parsed.hostname).toLowerCase(),
+    host,
     port: parsed.port ? Number(parsed.port) : 5432,
     database,
   };
@@ -96,21 +109,22 @@ export function sameDatabase(a: string, b: string): boolean {
 export function assertDedicatedTestDatabase(
   testDatabaseUrl: string | undefined,
   runtimeDatabaseUrl: string | undefined,
+  variableName = "TEST_DATABASE_URL",
 ): void {
   if (!testDatabaseUrl) {
     throw new Error(
-      "TEST_DATABASE_URL is not set. Refusing to guess: point it at a dedicated test database, e.g. TEST_DATABASE_URL=postgresql://.../aurel_test.",
+      `${variableName} is not set. Refusing to guess: point it at a dedicated test database, e.g. ${variableName}=postgresql://.../aurel_test.`,
     );
   }
   const testIdentity = parseDatabaseIdentity(testDatabaseUrl);
   if (!/test/i.test(testIdentity.database)) {
     throw new Error(
-      `TEST_DATABASE_URL must point to a dedicated test database (name containing "test"); got "${testIdentity.database}". Refusing to bootstrap a non-test database.`,
+      `${variableName} must point to a dedicated test database (name containing "test"); got "${testIdentity.database}". Refusing to bootstrap a non-test database.`,
     );
   }
   if (runtimeDatabaseUrl && sameDatabase(testDatabaseUrl, runtimeDatabaseUrl)) {
     throw new Error(
-      "TEST_DATABASE_URL points at the same database as DATABASE_URL (normalized host/port/database identity). Integration tests must use a dedicated test database; refusing to proceed.",
+      `${variableName} points at the same database as DATABASE_URL (normalized host/port/database identity). Tests must use a dedicated test database; refusing to proceed.`,
     );
   }
 }
@@ -201,6 +215,64 @@ export async function bootstrapTestDatabase(
   );
   await prisma.$executeRawUnsafe(
     `INSERT INTO "${TEST_BOOTSTRAP_MARKER_TABLE}" ("singleton", "suite") VALUES (true, 'aurel-integration')`,
+  );
+  await seedCanonicalData(prisma);
+  return "created-empty";
+}
+
+async function assertE2EOwnershipMarker(prisma: PrismaClient): Promise<void> {
+  const markers = await prisma.$queryRawUnsafe<{ suite: string }[]>(
+    `SELECT "suite" FROM "${TEST_BOOTSTRAP_MARKER_TABLE}"`,
+  );
+  if (markers.length !== 1 || markers[0]?.suite !== E2E_TEST_SUITE) {
+    throw new Error(
+      `Refusing to use test database: ownership marker "${TEST_BOOTSTRAP_MARKER_TABLE}" does not contain exactly one ${E2E_TEST_SUITE} record. The database was not created by the E2E suite; refusing to touch it.`,
+    );
+  }
+}
+
+/**
+ * Verify E2E ownership without bootstrapping, reseeding or deleting anything.
+ * Browser cleanup uses this read-only guard before touching synthetic rows.
+ */
+export async function assertE2ETestDatabaseOwnership(prisma: PrismaClient): Promise<void> {
+  const objects = await listPublicRelations(prisma);
+  const state = classifyTestDatabase(objects);
+  if (state !== "owned") {
+    throw new Error(
+      `Refusing to use test database for E2E cleanup: expected the exact E2E-owned object set, found ${state === "empty" ? "an empty database" : "foreign or unowned objects"}. No records were changed.`,
+    );
+  }
+  await assertE2EOwnershipMarker(prisma);
+}
+
+/**
+ * Browser-test bootstrap is deliberately different from the integration
+ * bootstrap: an owned database is inspected and reused without clearing its
+ * rows. Only a completely empty dedicated database is migrated and seeded.
+ * This keeps unrelated integration records out of the E2E lifecycle.
+ */
+export async function bootstrapE2ETestDatabase(
+  prisma: PrismaClient,
+): Promise<"created-empty" | "reused-owned"> {
+  const objects = await listPublicRelations(prisma);
+  const state = classifyTestDatabase(objects);
+  if (state === "foreign") {
+    throw new Error(
+      `Refusing to bootstrap E2E test database: it contains objects not created by this suite (${objects.join(", ")}). No browser writes or schema changes were attempted.`,
+    );
+  }
+  if (state === "owned") {
+    await assertE2EOwnershipMarker(prisma);
+    return "reused-owned";
+  }
+
+  await applyMigrationSql(prisma);
+  await prisma.$executeRawUnsafe(
+    `CREATE TABLE "${TEST_BOOTSTRAP_MARKER_TABLE}" ("singleton" boolean PRIMARY KEY, "bootstrapped_at" timestamptz NOT NULL DEFAULT now(), "suite" text NOT NULL)`,
+  );
+  await prisma.$executeRawUnsafe(
+    `INSERT INTO "${TEST_BOOTSTRAP_MARKER_TABLE}" ("singleton", "suite") VALUES (true, '${E2E_TEST_SUITE}')`,
   );
   await seedCanonicalData(prisma);
   return "created-empty";

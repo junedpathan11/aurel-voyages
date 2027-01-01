@@ -206,6 +206,7 @@ export async function handleInquiryPost(
       clientIdentifier,
       secret,
       now,
+      responseNow: dependencies.now,
       repository: dependencies.rateLimitRepository,
     });
   } catch {

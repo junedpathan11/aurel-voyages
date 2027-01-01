@@ -61,6 +61,7 @@ export default async function DestinationsPage({ searchParams }: DestinationsPag
     catalog.stylesByDestination,
   );
   const active = hasActiveFilters(query);
+  const filtered = ["q", "region", "style"].some((key) => rawParams[key] !== undefined);
   const canonicalIndices = new Map(
     catalog.destinations.map((destination, index) => [destination.id, index + 1]),
   );
@@ -90,7 +91,7 @@ export default async function DestinationsPage({ searchParams }: DestinationsPag
 
   return (
     <>
-      <StructuredData data={structuredData} />
+      {filtered ? null : <StructuredData data={structuredData} />}
       <SiteHeader variant="default" activeHref="/destinations" />
       <main>
         <section aria-labelledby="destinations-heading" className="bg-ivory pb-24 pt-14 md:pb-32 md:pt-20">

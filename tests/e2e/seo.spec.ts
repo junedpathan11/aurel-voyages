@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { identityForTest } from "./identity";
 
 const publicRoutes = [
   "/",
@@ -49,6 +50,14 @@ test("filtered discovery stays usable while canonicalizing and excluding facet U
   );
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /follow/);
+  await expect(page.locator('script[type="application/ld+json"]')).toHaveCount(0);
+
+  await page.goto("/destinations?region=Asia");
+  await expect(page.locator("[data-destination-card]")).toHaveCount(2);
+  await expect(page.locator('script[type="application/ld+json"]')).toHaveCount(0);
+
+  await page.goto("/destinations");
+  await expect(page.locator('script[type="application/ld+json"]')).toHaveCount(1);
 });
 
 test("sitemap and robots expose only public canonical routes", async ({ request }) => {
@@ -68,7 +77,7 @@ test("sitemap and robots expose only public canonical routes", async ({ request 
   expect(robotsResponse.status()).toBe(200);
   const robots = await robotsResponse.text();
   expect(robots).toContain("Disallow: /api/");
-  expect(robots).toContain("Disallow: /design-foundation");
+  expect(robots).not.toContain("Disallow: /design-foundation");
   expect(robots).toContain("/sitemap.xml");
 });
 
@@ -94,7 +103,7 @@ test("structured data is derived from canonical content without offers or rating
 test("reviewer pages and inquiry responses are excluded and security headers are present", async ({
   page,
   request,
-}) => {
+}, testInfo) => {
   await page.goto("/design-foundation");
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
   const response = await page.goto("/concierge");
@@ -106,7 +115,7 @@ test("reviewer pages and inquiry responses are excluded and security headers are
 
   const inquiryResponse = await request.post("/api/inquiries", {
     data: { malformed: true },
-    headers: { "x-aurel-test-client-id": `seo-${Date.now()}` },
+    headers: { "x-aurel-test-client-id": identityForTest(testInfo, "seo") },
   });
   expect(inquiryResponse.status()).toBe(400);
   expect(inquiryResponse.headers()["cache-control"]).toContain("no-store");

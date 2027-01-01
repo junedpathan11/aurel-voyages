@@ -99,6 +99,48 @@ describe("fixed-window rate limiting", () => {
     expect(retryAfterSeconds(new Date("2027-01-01T00:15:00.001Z"), end)).toBe(0);
   });
 
+  it("uses the response clock after a delayed repository without moving the consumed window", async () => {
+    let responseTime = new Date("2027-01-01T00:07:30.000Z");
+    const repository = repositoryWithCount(11);
+    repository.consumeAttempt = async (input) => {
+      repository.inputs.push(input);
+      responseTime = new Date("2027-01-01T00:14:59.100Z");
+      return 11;
+    };
+    const decision = await consumeInquiryRateLimit({
+      clientIdentifier: "192.0.2.10",
+      secret,
+      now: new Date("2027-01-01T00:07:30.000Z"),
+      responseNow: () => responseTime,
+      repository,
+    });
+    expect(decision.retryAfterSeconds).toBe(1);
+    expect(decision.window.end).toEqual(new Date("2027-01-01T00:15:00.000Z"));
+  });
+
+  it("keeps the original window end when a delayed response crosses the boundary", async () => {
+    let responseTime = new Date("2027-01-01T00:14:59.900Z");
+    const repository = repositoryWithCount(11);
+    repository.consumeAttempt = async (input) => {
+      repository.inputs.push(input);
+      responseTime = new Date("2027-01-01T00:15:00.100Z");
+      return 11;
+    };
+    const decision = await consumeInquiryRateLimit({
+      clientIdentifier: "192.0.2.10",
+      secret,
+      now: new Date("2027-01-01T00:14:59.900Z"),
+      responseNow: () => responseTime,
+      repository,
+    });
+    expect(decision.retryAfterSeconds).toBe(0);
+    expect(decision.window).toEqual({
+      start,
+      end: new Date("2027-01-01T00:15:00.000Z"),
+    });
+    expect(repository.inputs[0]?.windowStart).toEqual(start);
+  });
+
   it("cleans up only rows at least 24 hours past their window", async () => {
     const repository = repositoryWithCount(1);
     const now = new Date("2027-01-03T00:00:00.000Z");
@@ -150,6 +192,26 @@ describe("identity normalization and HMAC keys", () => {
     ).toBe("test client");
   });
 
+  it("binds explicit local/test identity to loopback requests", () => {
+    const env = {
+      NODE_ENV: "test",
+      RATE_LIMIT_IDENTITY_MODE: "local",
+      RATE_LIMIT_SECRET: secret,
+    } as const;
+    const nonLoopback = new Request("https://example.com/api/inquiries", {
+      headers: { [LOCAL_CLIENT_ID_HEADER]: "local-test-client", Host: "example.com" },
+    });
+    expect(() => resolveTrustedClientIdentifier(nonLoopback, env)).toThrow(TrustedIdentityError);
+    const spoofedHost = new Request("https://example.com/api/inquiries", {
+      headers: { [LOCAL_CLIENT_ID_HEADER]: "local-test-client", Host: "127.0.0.1:3000" },
+    });
+    expect(() => resolveTrustedClientIdentifier(spoofedHost, env)).toThrow(TrustedIdentityError);
+    const loopback = new Request("http://127.0.0.1:3000/api/inquiries", {
+      headers: { [LOCAL_CLIENT_ID_HEADER]: "local-test-client", Host: "127.0.0.1:3000" },
+    });
+    expect(resolveTrustedClientIdentifier(loopback, env)).toBe("local-test-client");
+  });
+
   it("requires Vercel identity in production and never trusts a header elsewhere", () => {
     const request = new Request("https://example.com/api/inquiries", {
       headers: { "x-forwarded-for": "192.0.2.1" },
@@ -188,11 +250,38 @@ describe("identity normalization and HMAC keys", () => {
     ).toBe("local-development");
   });
 
-  it("requires a strong server-only secret", () => {
+  it("never enables local or test identity on Vercel", () => {
+    const request = new Request("https://example.com/api/inquiries", {
+      headers: { [LOCAL_CLIENT_ID_HEADER]: "local-test-client" },
+    });
+    for (const nodeEnv of ["production", "test"] as const) {
+      expect(() =>
+        resolveTrustedClientIdentifier(request, {
+          NODE_ENV: nodeEnv,
+          VERCEL: "1",
+          RATE_LIMIT_IDENTITY_MODE: "local",
+          RATE_LIMIT_ALLOW_LOCAL_IDENTITY: "1",
+          RATE_LIMIT_SECRET: secret,
+        }),
+      ).toThrow(TrustedIdentityError);
+    }
+  });
+
+  it("requires a strong server-only secret and rejects documented placeholders", () => {
     expect(() => requireRateLimitSecret({})).toThrow(RateLimitConfigurationError);
     expect(() => requireRateLimitSecret({ RATE_LIMIT_SECRET: "short" })).toThrow(
       RateLimitConfigurationError,
     );
+    for (const placeholder of [
+      "replace-with-a-long-random-server-only-secret",
+      "playwright-only-rate-limit-secret-32chars",
+      "a".repeat(32),
+      "placeholder-rate-limit-secret-that-is-long-enough",
+    ]) {
+      expect(() => requireRateLimitSecret({ RATE_LIMIT_SECRET: placeholder })).toThrow(
+        RateLimitConfigurationError,
+      );
+    }
     expect(requireRateLimitSecret({ RATE_LIMIT_SECRET: secret })).toBe(secret);
   });
 

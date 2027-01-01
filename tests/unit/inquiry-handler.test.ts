@@ -184,6 +184,25 @@ describe("inquiry route handler", () => {
     expect(rateLimitRepository.inputs).toHaveLength(11);
   });
 
+  it("uses the response-time clock for Retry-After after a delayed repository", async () => {
+    let responseTime = new Date("2027-01-01T00:14:59.900Z");
+    const store = setup({ now: () => responseTime });
+    store.rateLimitRepository.count = 10;
+    store.rateLimitRepository.consumeAttempt = async (input) => {
+      store.rateLimitRepository.inputs.push(input);
+      store.rateLimitRepository.count += 1;
+      responseTime = new Date("2027-01-01T00:15:00.100Z");
+      return 11;
+    };
+    const response = await handleInquiryPost(request(), store.dependencies);
+    expect(response.status).toBe(429);
+    expect(response.headers.get("Retry-After")).toBe("0");
+    expect(store.inquiryRepository.createInquiry).not.toHaveBeenCalled();
+    expect(store.rateLimitRepository.inputs[0]?.windowStart).toEqual(
+      new Date("2027-01-01T00:00:00.000Z"),
+    );
+  });
+
   it("counts invalid attempts toward the same limit", async () => {
     const { dependencies, inquiryRepository, rateLimitRepository } = setup();
     for (let attempt = 0; attempt < 10; attempt += 1) {

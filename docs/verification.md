@@ -1,11 +1,59 @@
-# Aurel Voyages — verification records (M4 current; M3 merged; M2/M1 preserved below)
+# Aurel Voyages — verification records (M4 correction current; original M4 and M3/M2/M1 records preserved below)
 
 **Date:** 2027-01-01 (UTC)<br>
 **Scope:** M4 implementation candidate on pinned branch `arena/a904818b-aurel-voyages`, based on verified main `b8dbf5764f5a3a2a77858f7f3a34b8f7c7d9628f` (M3 merged via PR #3). M1, M2 and M3 are independently approved and merged. M4 is an implementation report for independent review, not a merge approval, deployment or claim of field performance. The M3 correction record and the original M3/M2/M1 verification records below are preserved as historical records; their candidate-only status statements are superseded only by this current-status header and the merged-status notes in the README/handoff, not rewritten.
 
 ---
 
-## M4 verification record — concierge, API, security, SEO and performance (2027-01-01)
+## M4 correction record — independent review findings M4-01…M4-04 (2027-01-01)
+
+**Baseline:** original M4 head `899d743fb5f2ed37cfd25be51f6c5816af269fb5`. **Branch:** `arena/a904818b-aurel-voyages`. **PR:** #4. The scoped correction starts from that exact head; its correction commit SHA, complete changed-file manifest, saved PR body and open/unmerged state are recorded in PR #4 after delivery. The original M4 implementation and all historical M1–M4 verification records below are preserved. This correction does not change approved design, photography, database schema/migrations, planner behavior or M1–M3 functionality. No public deployment, discretionary GitHub Actions, merge or M5 implementation was performed.
+
+### Correction decisions and regressions
+
+- **M4-01 — dedicated E2E lifecycle.** `E2E_DATABASE_URL` is required explicitly and must differ from `DATABASE_URL` and `TEST_DATABASE_URL` under normalized host/effective-port/database identity. Missing configuration, runtime targets, protocol/credential/default-port/query/loopback-alias-disguised equivalents, non-test names, foreign databases and unowned databases are refused before browser writes. The E2E build and Playwright server wrappers pass the isolated URL to Prisma/Next.js; `prisma.config.ts` selects that explicit URL for an isolated run instead of inheriting a runtime `.env` URL. `reuseExistingServer` is false and the server binds to `127.0.0.1:3000`. Local/test identity also refuses non-loopback request URL/Host pairs and can never be enabled on Vercel. Empty dedicated E2E databases are bootstrapped from the committed migration and seeded; owned databases are inspected without row reset. Teardown registers exact synthetic inquiry emails and identities, deletes only those rows and their derived HMAC rate-limit rows, preserves unrecognized rows, and never drops schemas. A controlled probe deleted a registered row, preserved an unregistered sentinel, returned an explicit cleanup error, and finished with zero synthetic rows after removing only the probe's own sentinel.
+- **M4-02 — committed form recovery and no-JS safety.** Focus is scheduled only after React commits the server errors and pending clears; a frame recheck refuses to focus a disabled control or disabled fieldset. Held-400 desktop/mobile regressions assert first-invalid-field focus, enabled state, `aria-invalid`, `aria-describedby`, visible error text, an unobstructed hit target and preservation of name, email, interest, message and honeypot values. The SSR form has no native API action/method, starts with a disabled fieldset, and renders the JavaScript-required notice before controls. No-JS tests prove no POST and working public navigation. Axe runs with cumulative `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`, `wcag22a` and `wcag22aa` tags.
+- **M4-03 — secret and response-time clock.** Missing, short, repeated-character and documented placeholder secrets fail closed, including explicit weak E2E secrets before startup. `.env.example` now has an empty `RATE_LIMIT_SECRET` placeholder and a Node crypto generation instruction. Vercel trusted identity remains the production default only with `VERCEL=1`; local/test identity is explicitly gated, loopback-bound and refused on Vercel. `Retry-After` is calculated from the injected clock at response time while retaining the original consumed fixed-window end, including delayed-repository and exact boundary regressions. The **10 attempts / 15 minutes** policy, atomic PostgreSQL upsert, window/identity HMAC keys, 24-hour cleanup and fail-closed behavior are unchanged. A 20-request browser regression produced exactly **10 HTTP 201 / 10 HTTP 429** responses with positive retry timing; the integration regression additionally verified **10 inquiry rows** and one limiter row with count **20**.
+- **M4-04 — crawl and structured data.** `/design-foundation` is removed from robots disallow but retains `noindex` and sitemap exclusion; `/api/` remains disallowed. Filtered discovery URLs omit structured data rather than deriving it from hidden/filter-inconsistent results. SEO regressions cover canonical metadata, robots, sitemap and structured-data behavior.
+
+### Final correction checks (actual results)
+
+| Check | Actual result |
+|---|---|
+| `npm run typecheck` | Passed (`tsc --noEmit`, exit 0). |
+| `npm run lint` | Passed (`eslint .`, no errors or warnings). |
+| `npm run test:unit` | **15 test files passed; 141/141 tests passed.** Includes E2E configuration/ownership, loopback identity, placeholder secrets, response-clock boundaries and all preserved M1–M4 suites. |
+| Dedicated real-PostgreSQL integration | **2 files passed; 21/21 tests passed** on dedicated `aurel_test` at `127.0.0.1:55432`, with runtime `aurel_voyages` distinct. Includes the delayed-repository fixed-window-boundary case. No schema was dropped. |
+| Isolated production build | `npm run build:e2e` passed with Next.js **15.5.31**, Prisma **7.10.1** and **20 routes**. The sandbox's blocked native schema-engine download was handled only with the previously documented generation-only `PRISMA_SCHEMA_ENGINE_BINARY=/bin/true` workaround; genuine `prisma migrate deploy` is not claimed. |
+| Focused concierge/SEO regression | **36 tests passed** across Chromium desktop/mobile, including held-400, SSR/no-JS, the 20-request HTTP concurrency burst and cleanup. |
+| Complete non-evidence Playwright | **190 test slots; 171 passed, 19 intentionally skipped project gates, 0 failed** (4.1m), using the isolated production server and Chromium desktop/mobile. |
+| Affected M4 visual evidence | **4 slots; 2 passed, 2 intentionally skipped project gates, 0 failed**. Eight affected desktop/mobile PNGs were regenerated and inspected; unrelated evidence was not regenerated. |
+| Configuration/ownership refusal probes | Missing E2E configuration, normalized-equivalent runtime targeting and an unowned integration database were refused before browser writes; the unowned database retained **4 destinations / 6 journeys / 31 itinerary items / 0 synthetic rows**. |
+| Cleanup isolation probe | Registered synthetic row deleted; unregistered sentinel preserved with an explicit cleanup error; probe-only sentinel/state removed afterward; final E2E counts **0 inquiries / 0 rate-limit rows**, canonical content **4/6/31** intact. |
+| WebKit / Firefox | **Not run and not claimed.** WebKit installation previously failed with `ECONNRESET` from both Playwright download hosts. Chromium-only coverage remains a disclosed release-matrix gap. |
+
+### Final Lighthouse laboratory measurements
+
+Lighthouse **13.9.1** and Chromium **158.0.8127.0** measured the final isolated production build on loopback with the dedicated E2E database. Default mobile runs used Lighthouse mobile emulation and simulated throttling; desktop runs used the desktop preset. These are laboratory measurements, **not field Core Web Vitals**. Sanitized, inspectable JSON reports are committed under [`docs/verification/lighthouse/`](verification/lighthouse/); loopback URLs/host identifiers were replaced with a non-routable placeholder and local environment details were removed without changing audit results.
+
+| Route / profile | Performance | Accessibility | Best practices | SEO | LCP | CLS | TBT | Fetch time (UTC) |
+|---|---:|---:|---:|---:|---:|---:|---:|---|
+| `/concierge`, default mobile | **100** | **100** | **100** | **100** | **802.576 ms** | **0.02093072622621749** | 83 ms | 2027-01-01T19:20:08.456Z |
+| `/`, default mobile | **100** | **100** | **100** | **100** | **950.488 ms** | **0** | 67.756 ms | 2027-01-01T19:20:15.400Z |
+| `/concierge`, desktop preset | **100** | **100** | **100** | **100** | **213.710 ms** | **0.0251560512006418** | 0 ms | 2027-01-01T19:20:23.066Z |
+| `/`, desktop preset | **100** | **100** | **100** | **100** | **288.388 ms** | **0** | 0 ms | 2027-01-01T19:20:30.313Z |
+
+All four runs meet the laboratory targets of Performance ≥90, LCP ≤2.5 s and CLS ≤0.1. The concierge CLS values are recorded explicitly; they are not represented as zero. Raw sandbox-local reports remain outside Git in the temporary measurement directory; the committed sanitized copies are the durable inspection artifacts.
+
+### Correction limitations and mandatory M5 gate
+
+Environment: Node.js **v22.22.3**, npm **10.9.8**, Next.js **15.5.31**, React **19.3.1**, Prisma **7.10.1**, PostgreSQL **19.0** embedded locally on port 55432, Chromium **158.0.8127.0**. No schema or migration history was changed. Automated axe/keyboard/no-JS checks do not replace a manual accessibility audit. No WebKit/Firefox result, field CWV measurement, public deployment or discretionary CI result is claimed.
+
+**Mandatory M5 deployment gate:** before any public deployment, the owner must provide and verify a valid public **HTTPS** `NEXT_PUBLIC_SITE_URL` origin. The explicit local HTTP fallback and placeholder origins are not valid deployment configuration. M5 deployment, CI, public exposure and the remaining release matrix are not implemented by this correction; stop for independent re-review after delivery verification.
+
+---
+
+## M4 verification record — concierge, API, security, SEO and performance (2027-01-01; original candidate, preserved)
 
 **Baseline:** `b8dbf5764f5a3a2a77858f7f3a34b8f7c7d9628f`. **Branch:** `arena/a904818b-aurel-voyages`. The exact candidate head SHA and complete changed-file manifest are recorded in the M4 pull request after the scoped commit. No changes were made to merged `main` or PRs #1–#3; no discretionary GitHub Actions, public deployment or M5 work was performed.
 

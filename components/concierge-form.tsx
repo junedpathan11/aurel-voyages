@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Button } from "@/components/button";
 import {
   INQUIRY_FIELD_LIMITS,
@@ -40,11 +40,8 @@ function validateForm(values: FormValues): FormErrors {
   return errors;
 }
 
-function focusFirstError(errors: FormErrors): void {
-  const field = fieldOrder.find((candidate) => errors[candidate]);
-  if (!field) return;
-  // Wait for the inline error to render before moving focus to its control.
-  queueMicrotask(() => document.getElementById(`concierge-${field}`)?.focus());
+function firstErrorField(errors: FormErrors): keyof FormValues | null {
+  return fieldOrder.find((candidate) => errors[candidate]) ?? null;
 }
 
 function serverFields(payload: unknown): FormErrors {
@@ -65,10 +62,35 @@ export function ConciergeForm() {
   const [formError, setFormError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
   const [pending, setPending] = useState(false);
+  const [hydrated, setHydrated] = useState(false);
+  const [focusField, setFocusField] = useState<keyof FormValues | null>(null);
   // State updates are asynchronous; the ref closes the double-submit gap.
   const pendingRef = useRef(false);
 
+  useEffect(() => {
+    setHydrated(true);
+  }, []);
+
+  useEffect(() => {
+    if (!hydrated || pending || !focusField || !errors[focusField]) return;
+    // Effects run after React commits the enabled fieldset and inline error.
+    // Check the actual control again in the next frame so a pending/disabled
+    // control can never receive focus prematurely.
+    const frame = requestAnimationFrame(() => {
+      const control = document.getElementById(`concierge-${focusField}`) as HTMLElement | null;
+      const fieldset = control?.closest("fieldset");
+      const disabled =
+        !control ||
+        control.hasAttribute("disabled") ||
+        (fieldset instanceof HTMLFieldSetElement && fieldset.disabled);
+      if (control && !disabled) control.focus();
+      setFocusField(null);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [errors, focusField, hydrated, pending]);
+
   const updateField = (field: keyof FormValues, value: string) => {
+    setFocusField(null);
     setValues((current) => ({ ...current, [field]: value }));
     setSuccess(false);
     setFormError(null);
@@ -101,7 +123,7 @@ export function ConciergeForm() {
     setFormError(null);
     setSuccess(false);
     if (Object.keys(nextErrors).length > 0) {
-      focusFirstError(nextErrors);
+      setFocusField(firstErrorField(nextErrors));
       return;
     }
 
@@ -131,7 +153,7 @@ export function ConciergeForm() {
             ? "Please check the highlighted fields. Your entries are still here."
             : "We could not validate this demo inquiry. Your entries are still here.",
         );
-        focusFirstError(nextServerErrors);
+        setFocusField(firstErrorField(nextServerErrors));
         return;
       }
 
@@ -166,15 +188,25 @@ export function ConciergeForm() {
 
   return (
     <form
-      action="/api/inquiries"
-      method="post"
       noValidate
       onSubmit={handleSubmit}
-      aria-busy={pending}
+      aria-busy={pending || !hydrated}
       data-concierge-form
       className="rounded-[12px] border border-charcoal/10 bg-ivory p-6 shadow-[0_2px_24px_rgba(28,32,31,0.05)] md:p-8"
     >
-      <fieldset disabled={pending} className="min-w-0 border-0 p-0">
+      {!hydrated ? (
+        <p
+          data-concierge-js-notice
+          role="status"
+          className="mb-5 rounded-[4px] border border-gold-text/30 bg-sand px-4 py-3 text-[13px] leading-relaxed text-charcoal"
+        >
+          JavaScript is required to save this demo inquiry. The form controls are unavailable
+          until JavaScript loads. You can still explore the public pages using the navigation above.
+        </p>
+      ) : null}
+      {/* No native action/method: before hydration and without JavaScript the
+          disabled fieldset cannot submit to the inquiry API. */}
+      <fieldset disabled={!hydrated || pending} className="min-w-0 border-0 p-0">
         <div className="grid gap-5 sm:grid-cols-2">
           <div>
             <label htmlFor="concierge-name" className="block text-[13px] font-medium text-charcoal">
@@ -293,7 +325,7 @@ export function ConciergeForm() {
           <Button
             type="submit"
             variant="primary"
-            disabled={pending}
+            disabled={!hydrated || pending}
             data-concierge-submit
             className="w-full"
           >
@@ -330,12 +362,6 @@ export function ConciergeForm() {
           {formError}
         </div>
       ) : null}
-      <noscript>
-        <p className="mt-4 rounded-[4px] border border-gold-text/30 bg-sand px-4 py-3 text-[13px] text-charcoal">
-          JavaScript is required to save this demo inquiry. You can still explore the public pages
-          using the navigation above.
-        </p>
-      </noscript>
     </form>
   );
 }

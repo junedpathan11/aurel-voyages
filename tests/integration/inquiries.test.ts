@@ -151,6 +151,31 @@ describeWithDb("PostgreSQL inquiry and atomic rate-limit integration", () => {
     expect(await prisma.inquiryRateLimit.count()).toBe(2);
   });
 
+  it("uses the response clock after a delayed repository across the fixed-window boundary", async () => {
+    let clock = new Date("2027-01-01T00:14:59.900Z");
+    let calls = 0;
+    const delayedRepository: InquiryRateLimitRepository = {
+      async consumeAttempt(input) {
+        const count = await rateLimitRepository.consumeAttempt(input);
+        calls += 1;
+        if (calls === 11) clock = new Date("2027-01-01T00:15:00.100Z");
+        return count;
+      },
+      cleanupExpired: (cutoff) => rateLimitRepository.cleanupExpired(cutoff),
+    };
+    const deps = dependencies(delayedRepository, inquiryRepository, () => clock);
+    for (let attempt = 0; attempt < 10; attempt += 1) {
+      expect((await handleInquiryPost(request(), deps)).status).toBe(201);
+    }
+    const response = await handleInquiryPost(request(), deps);
+    expect(response.status).toBe(429);
+    expect(response.headers.get("Retry-After")).toBe("0");
+    expect(await prisma.conciergeInquiry.count()).toBe(10);
+    const row = await prisma.inquiryRateLimit.findFirst();
+    expect(row?.windowStart).toEqual(new Date("2027-01-01T00:00:00.000Z"));
+    expect(row?.count).toBe(11);
+  });
+
   it("cannot be bypassed by concurrent requests through separate repository instances", async () => {
     const requests = Array.from({ length: 20 }, (_, index) => {
       const second = index % 2 === 1;

@@ -1,8 +1,6 @@
 import { expect, test, type Locator } from "@playwright/test";
 import { expectViewportBounds, mobileMenuPanel, mobileMenuSummary } from "./helpers";
 
-const baseURL = "http://127.0.0.1:3000";
-
 async function expectUnobstructed(locator: Locator, block: "start" | "center" = "center") {
   await locator.evaluate((element, block) => element.scrollIntoView({ block }), block);
   const result = await locator.evaluate((element, block) => {
@@ -173,7 +171,7 @@ test("mobile route navigation keeps the no-JS disclosure in normal flow", async 
     const page = await context.newPage();
     for (const width of [390, 600, 767]) {
       await page.setViewportSize({ width, height: 844 });
-      await page.goto(`${baseURL}/`, { waitUntil: "domcontentloaded" });
+      await page.goto("/", { waitUntil: "domcontentloaded" });
       await page.evaluate(() => document.fonts.ready);
       const panel = page.locator(mobileMenuPanel);
       const summary = page.locator(mobileMenuSummary);
@@ -213,7 +211,7 @@ test("mobile route navigation keeps the no-JS disclosure in normal flow", async 
 
       // Preserve the old no-JS anchor geometry check independently of the
       // temporary navigation destination that M4 retired.
-      await page.goto(`${baseURL}/#concierge-preview`, { waitUntil: "domcontentloaded" });
+      await page.goto("/#concierge-preview", { waitUntil: "domcontentloaded" });
       const target = page.locator("#concierge-preview");
       await expect(target).toBeFocused();
       await expectUnobstructed(target, "start");
@@ -250,7 +248,7 @@ test("no-JS anchor navigation stays unobstructed after keyboard focus moves away
     const page = await context.newPage();
     // Direct anchor navigation still verifies the preserved homepage preview
     // target without depending on the old temporary navigation destination.
-    await page.goto(`${baseURL}/#concierge-preview`, { waitUntil: "domcontentloaded" });
+    await page.goto("/#concierge-preview", { waitUntil: "domcontentloaded" });
 
     const target = page.locator("#concierge-preview");
     await expect(target).toBeFocused();

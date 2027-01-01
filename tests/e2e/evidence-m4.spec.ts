@@ -1,5 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 import { expectViewportBounds } from "./helpers";
+import { identityForTest, registerE2EEmail } from "./identity";
+
+let clientId = "";
 
 async function settle(page: Page) {
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -8,11 +11,14 @@ async function settle(page: Page) {
   await page.waitForLoadState("load");
   await page.waitForTimeout(300);
   await expect(page.locator("[data-concierge-form]")).toBeVisible();
+  await expect(page.locator("[data-concierge-submit]")).toBeEnabled();
 }
 
 async function fillValid(page: Page) {
+  const email = `demo-${Date.now()}-${Math.random().toString(36).slice(2)}@e2e.invalid`;
+  registerE2EEmail(clientId, email);
   await page.locator("#concierge-name").fill("Demo Traveler");
-  await page.locator("#concierge-email").fill("demo@example.com");
+  await page.locator("#concierge-email").fill(email);
   await page.locator("#concierge-interest").fill("Kyoto, in stillness");
   await page.locator("#concierge-message").fill(
     "This is a portfolio demonstration inquiry for review only.",
@@ -54,16 +60,18 @@ async function captureStates(page: Page, prefix: string) {
 
 test("desktop M4 concierge evidence at 1440 x 1000", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "chromium-desktop", "Desktop-only evidence");
+  clientId = identityForTest(testInfo, "evidence-desktop");
   await page.setExtraHTTPHeaders({
-    "x-aurel-test-client-id": `m4-evidence-desktop-${Date.now()}`,
+    "x-aurel-test-client-id": clientId,
   });
   await captureStates(page, "m4-desktop");
 });
 
 test("mobile M4 concierge evidence at 390 x 844", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "chromium-mobile", "Mobile-only evidence");
+  clientId = identityForTest(testInfo, "evidence-mobile");
   await page.setExtraHTTPHeaders({
-    "x-aurel-test-client-id": `m4-evidence-mobile-${Date.now()}`,
+    "x-aurel-test-client-id": clientId,
   });
   await captureStates(page, "m4-mobile");
 });

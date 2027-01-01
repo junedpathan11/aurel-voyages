@@ -2,7 +2,7 @@
 
 A premium, cinematic luxury travel portfolio built with Next.js App Router, strict TypeScript, Tailwind CSS and Motion, with PostgreSQL + Prisma as the data layer for public content, URL-driven destination discovery, and a browser-local interactive journey planner. The design direction is documented in the [Design & Architecture Handoff](docs/Aurel-Voyages-Design-and-Architecture-Handoff.md), with change logs against the previously approved baseline (`docs/handoff-baseline.md`).
 
-**Milestone status: M1 merged (PR #1, verified main SHA `25c5cc9a44b1833d2fa68fa4863351d0126a291c`); M2 merged (PR #2, verified main SHA `40b7d4c8e0719831c1c75c47383ce108cfd0ef4c`); M3 — Discovery and Planner — merged (PR #3, verified main SHA `b8dbf5764f5a3a2a77858f7f3a34b8f7c7d9628f`). M4 — Concierge, SEO and performance — is implemented on the pinned M4 branch and awaits independent review; it is not merged.**
+**Milestone status: M1 merged (PR #1, verified main SHA `25c5cc9a44b1833d2fa68fa4863351d0126a291c`); M2 merged (PR #2, verified main SHA `40b7d4c8e0719831c1c75c47383ce108cfd0ef4c`); M3 — Discovery and Planner — merged (PR #3, verified main SHA `b8dbf5764f5a3a2a77858f7f3a34b8f7c7d9628f`). M4 — Concierge, SEO and performance — has a scoped correction candidate on the pinned M4 branch and awaits independent re-review; neither the original M4 implementation nor the correction is merged.**
 > The homepage at `/`, the destination listing at `/destinations`, destination details at `/destinations/[slug]` and journey details at `/journeys/[slug]` are **server-rendered from PostgreSQL** through a server-only Prisma data layer. There is no mock-data fallback: if the database is unavailable, pages fail honestly instead of serving placeholder content.
 > M3 adds URL-driven destination discovery and the interactive browser-local planner at `/planner`. M4 activates the real **`/concierge`** form from desktop/mobile navigation, the homepage, journey details and a populated planner. The planner CTA remains disabled when empty; a populated planner opens the form without sending its itinerary or adding personal information to the URL. The demo inquiry is saved with `RECEIVED` status for review only — no email is delivered, no booking is confirmed and no concierge response is promised.
 > Reviewer-only design specimens remain separated at **`/design-foundation`** and are not part of the customer-facing homepage.
@@ -11,16 +11,27 @@ A premium, cinematic luxury travel portfolio built with Next.js App Router, stri
 
 All destination descriptions, journey titles, summaries and the canonical journey presentation are **illustrative portfolio demo content**. No availability, pricing, reviews, real bookings, real concierge responses or creator/property endorsements are implied. The canonical dataset contains four destinations (Kyoto, Rajasthan, Amalfi Coast, Cape Town) and six journeys; journey counts are derived from database relations (`_count` in `lib/data.ts`), never stored on destination rows. The M3 planner is a browser-local demo: its canonical populated itinerary (Kyoto 2 days, Rajasthan 3 days, Amalfi Coast 2 days = `7 days · 3 destinations · Balanced`) is visual evidence only — it is not a default, saved, or bookable itinerary, and nothing is sent anywhere.
 
-## What M4 adds (independent review pending)
+## What M4 adds (correction awaiting independent re-review)
 
 - **Accessible responsive concierge:** `/concierge` has visible labels, shared client/server Zod rules, inline errors, keyboard focus management, pending/loading, success and recoverable error states. A ref plus the disabled fieldset prevents duplicate submissions while values remain intact after validation, network, server or rate-limit failures. The success copy explicitly says **“Demo inquiry saved for review.”** and repeats that no email, booking or human response is involved. A labelled, visually hidden honeypot is skipped by keyboard Tab and is never persisted.
 - **Real route integration:** desktop and mobile navigation, the homepage hero/preview, journey-detail request cards and the populated planner link to `/concierge`. The empty planner CTA remains disabled. Planner state stays in versioned browser `localStorage`; no itinerary is automatically submitted and no personal information is placed in URLs.
 - **Bounded inquiry API:** `POST /api/inquiries` is a dynamic Next.js App Router handler with server-only Prisma persistence into the existing `ConciergeInquiry` model (`RECEIVED`). It enforces JSON media type, a 16 KiB streamed/content-length bound, UTF-8 JSON parsing, strict field lengths, email validation and same-origin/Fetch Metadata protection. Valid saves return a generic non-cacheable `201`; malformed/invalid requests return safe `400` responses, unsupported media returns `415`, temporary store/identity failures return `503`, and unexpected failures use a generic `500`. No inquiry contents or raw IP addresses are logged.
 - **Normative PostgreSQL rate limit:** **10 attempts per 15-minute epoch-aligned fixed window per normalized trusted client identifier**. Every POST attempt counts before body parsing/validation, including malformed, invalid, cross-origin and honeypot submissions; the eleventh is rejected without an inquiry insert. `Retry-After` is the ceiling of seconds remaining in the half-open window. A single atomic PostgreSQL `INSERT … ON CONFLICT` upsert is shared across instances; HMAC-SHA256 keys incorporate the normalized identity and window start. Production uses Vercel-managed identity only when `VERCEL=1`; arbitrary forwarding headers and unavailable identity/store configuration fail closed. Local/test identity is explicitly isolated. Rows are cleaned up after 24 hours, and the clock/repository are injectable for deterministic tests. See the [architecture handoff](docs/Aurel-Voyages-Design-and-Architecture-Handoff.md) for boundary behavior.
 - **Security and discovery metadata:** security headers, configurable `NEXT_PUBLIC_SITE_URL`/`metadataBase`, unique route metadata, canonical URLs, Open Graph/Twitter cards, accurate JSON-LD, `sitemap.ts` and `robots.ts` are included. Reviewer-only and API routes are excluded from indexing; filtered discovery URLs remain usable, canonically point to `/destinations`, and use `noindex, follow` so facet combinations are not indexed as duplicate collections.
-- **Verification and evidence:** the M4 record in [`docs/verification.md`](docs/verification.md) contains the clean-install, 128 unit-test, 20 real-PostgreSQL integration-test, production-build and 165-pass/19-skip Chromium results. Eight M4 screenshots cover desktop/mobile default, validation and success states. Four local Lighthouse laboratory runs measured Performance 99–100, LCP at most 0.92 s and CLS 0; these are not field Core Web Vitals claims. WebKit installation was attempted but unavailable because the Playwright download hosts were unreachable.
+- **Verification and evidence:** the correction record in [`docs/verification.md`](docs/verification.md) contains the clean-install, **141 unit-test**, **21 real-PostgreSQL integration-test**, isolated production-build and **171-pass/19-skip Chromium** results. Eight M4 screenshots cover desktop/mobile default, validation and success states. Four final local Lighthouse laboratory runs measured **100 in every category**, LCP at most 0.950 s, and concierge CLS approximately 0.02093 mobile / 0.02516 desktop; these are not field Core Web Vitals claims. Sanitized inspectable reports are in [`docs/verification/lighthouse/`](docs/verification/lighthouse/). WebKit installation was attempted but unavailable because the Playwright download hosts were unreachable.
 
 The only new application dependency is exact-pinned **`zod@4.6.7`**, required for the shared server/client validation contract. No authentication, admin dashboard, email service, Redis, additional infrastructure, video, GSAP, Lenis, Sanity, Zustand or Prisma schema/migration changes were introduced.
+
+### M4 correction candidate (2027-01-01)
+
+The scoped correction preserves the approved M1–M4 implementation, design, photography, schema, planner behavior and historical records while hardening the following review findings:
+
+- **M4-01 — isolated browser lifecycle:** `E2E_DATABASE_URL` is mandatory and must normalize to a different dedicated database from both `DATABASE_URL` and `TEST_DATABASE_URL`. The E2E build/server wrappers use that database, refuse foreign or unowned targets before browser writes, disable unverified server reuse, bind the test server and local identity to loopback, and clean only registered synthetic inquiries and HMAC rate-limit rows. `prisma.config.ts` selects the explicit E2E URL for an isolated run instead of inheriting a runtime `.env` URL. No schema is dropped.
+- **M4-02 — committed form recovery:** the first server-invalid field receives focus only after pending clears and the fieldset/control is enabled. Deterministic held-400 desktop/mobile tests assert focus, enabled state, `aria-describedby`, visible errors, unobstructed controls and preservation of every value. The server-rendered form starts inert with the JavaScript notice before controls; no-JS cannot POST and public navigation still works. Axe uses cumulative WCAG 2.0/2.1/2.2 A/AA tags.
+- **M4-03 — secrets and response clock:** missing, insufficient and documented placeholder rate-limit secrets are rejected; `.env.example` has an empty placeholder with generation instructions. Vercel trusted identity is preserved and local/test identity is refused on Vercel and for non-loopback requests. `Retry-After` uses the injected clock at response time against the original consumed fixed-window end, including delayed-repository and boundary regressions. The 10-attempt/15-minute policy, atomic upsert, HMAC keys, cleanup and fail-closed behavior are unchanged.
+- **M4-04 — crawl/structured data:** `/design-foundation` is no longer disallowed in robots while retaining `noindex` and sitemap exclusion; API crawl restrictions remain. Filtered discovery omits structured data. Regressions cover these behaviors.
+
+**Mandatory M5 deployment gate:** before public deployment, the owner must provide and verify a valid public **HTTPS** `NEXT_PUBLIC_SITE_URL` origin. The local HTTP fallback and placeholder origins are not deployment configuration. M5 deployment, CI and public exposure remain unimplemented; this correction does not authorize them.
 
 ## What M1 delivered (merged)
 
@@ -71,17 +82,27 @@ npm run dev                # http://localhost:3000
 
 `db:setup` generates the Prisma client first (so a fresh checkout works with no manual ordering), applies the committed migration (`prisma migrate deploy`) and seeds the canonical dataset. `npm run db:seed` likewise regenerates the client before seeding. Seeding is **non-destructive and transactional**: it upserts the canonical 4 destinations, 6 journeys and 31 itinerary items and verifies the exact expected data inside the same transaction — if the database contains unexpected rows the seed fails and rolls back without deleting anything. Resetting a database to the canonical dataset is a separate, explicit operation: `npm run db:reset -- --confirm` (it refuses to run without `--confirm` or `ALLOW_DB_RESET=1`). The reset is atomic — deletion, re-seeding and integrity verification run in a single transaction, so any failure rolls back and leaves the database unchanged; inquiry tables are never touched.
 
-Production verification:
+Production verification and isolated browser tests:
 
 ```bash
+# Generate a real server-only rate-limit secret; do not use the empty placeholder.
+node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))"
+# Set that value as RATE_LIMIT_SECRET in .env, and set three distinct databases:
+# DATABASE_URL=.../aurel_voyages (runtime)
+# TEST_DATABASE_URL=.../aurel_test (integration only)
+# E2E_DATABASE_URL=.../aurel_e2e_test (browser only)
+
 npm run typecheck
 npm run lint
-npm run test:unit          # Vitest unit tests (128 tests in the M4 verification run)
-TEST_DATABASE_URL=postgresql://.../aurel_test npm run test:integration   # dedicated test database only; the suite refuses the runtime DATABASE_URL and any nonempty database it did not bootstrap (ownership marker), and never drops schemas or tables (20 tests in the M4 run)
-npm run build              # runs `prisma generate` first; requires DATABASE_URL + seeded DB
-npm run test:e2e           # Playwright against `next start` (run `npm run build` first)
-npm run test:e2e:evidence  # regenerates M1–M4 visual evidence; M4 concierge captures are in evidence/m4-*
+npm run test:unit          # 141 tests in the M4 correction run
+TEST_DATABASE_URL=.../aurel_test npm run test:integration   # 21 tests; ownership-guarded dedicated DB only
+npm run build              # ordinary runtime build; requires DATABASE_URL + seeded DB
+npm run build:e2e          # isolated build; requires all three distinct URLs
+npm run test:e2e -- --grep-invert evidence  # 190 slots: 171 passed, 19 intentional skips
+npm run test:e2e -- tests/e2e/evidence-m4.spec.ts  # affected M4 evidence only
 ```
+
+The E2E wrapper requires an explicitly configured dedicated `E2E_DATABASE_URL`; it refuses missing, runtime, integration-shared, normalized-equivalent, foreign or unowned targets before browser writes. An empty dedicated E2E database is bootstrapped from the committed migration and seeded; an owned database is reused only after ownership and canonical-content checks. The Playwright server is bound to `127.0.0.1:3000`, server reuse is disabled, and teardown removes only run-registered synthetic inquiry emails and their HMAC rate-limit rows. It never drops schemas or deletes unrecognized rows. `prisma.config.ts` selects the explicit E2E URL for an isolated Prisma child rather than inheriting a runtime `.env` URL. The E2E wrapper generates an ephemeral test-only rate-limit secret; the normal runtime secret must still be generated and configured separately.
 
 **Build-time and ISR database behaviour:** public pages use `generateStaticParams` with ISR (`revalidate = 3600`), so `next build` queries PostgreSQL at build time and `DATABASE_URL` must point at a migrated, seeded database during production builds. The M3 discovery listing is rendered per-request from URL search parameters (still database-backed on the server); the `/planner` shell is prerendered with a database-backed catalog and an always-empty initial state, and planner state itself is browser-local only — it is never sent to, cached by, or derived from public page cache — an unreachable database fails the build rather than falling back to mock content. After deployment the failure modes differ by cache state: a request that cannot be served from cache (first hit, or an expired page with no cached copy) surfaces the branded error boundary (`app/error.tsx`) when the database is unreachable, while a failed hourly ISR revalidation of an already-cached page serves the stale cached page and retries in the background, so content stays available but may be outdated until a revalidation succeeds. `lib/data.ts` throws on any database failure; there is no static or mock fallback anywhere.
 
@@ -127,7 +148,7 @@ M4 concierge set (default, inline validation and explicit demo-saved success; de
 - `evidence/m4-mobile-concierge.png`, `evidence/m4-mobile-concierge-full.png`
 - `evidence/m4-mobile-concierge-validation.png`, `evidence/m4-mobile-concierge-success.png`
 
-Regenerate with `npm run test:e2e:evidence` (requires a production build and seeded database). The M4-only command is `npx playwright test tests/e2e/evidence-m4.spec.ts`.
+Regenerate the complete evidence suite with `npm run test:e2e:evidence` after the isolated E2E build and database setup above. For this correction, only the affected M4 captures were regenerated with `npm run test:e2e -- tests/e2e/evidence-m4.spec.ts`; unrelated evidence was not regenerated.
 
 ## Image and font credits
 
@@ -144,7 +165,7 @@ The attached AI-generated concept mockups are **not deployed** as destination ph
 
 ## Known gaps / deferred to M5
 
-- **M4 is implemented but not independently reviewed or merged.** The exact candidate SHAs, changed-file manifest and review evidence belong in its PR; no deployment or GitHub Actions run was triggered for M4.
-- **M5:** CI workflows, deployment configuration, WebKit/Firefox browser matrix and release audit.
+- **M4 correction is implemented but not independently re-reviewed or merged.** The exact correction head SHA, complete changed-file manifest and review evidence belong in PR #4; the original M4 commit and its historical records are preserved. No deployment or GitHub Actions run was triggered for M4.
+- **Mandatory M5 deployment gate:** a valid public HTTPS `NEXT_PUBLIC_SITE_URL` origin must be supplied and verified by the owner before public deployment. The local HTTP fallback and placeholder origins are not sufficient. M5 also includes CI workflows, deployment configuration, WebKit/Firefox browser matrix and release audit; none is implemented by this correction.
 - No hero video playback: no independently approved licensed video asset was available; the static poster is used. See `docs/video-assets.md`.
 - Browser verification is **Chromium-only**. A WebKit mobile smoke was attempted, but the WebKit 27.2 binary could not be downloaded because both Playwright hosts were unreachable; no WebKit result is claimed. Lighthouse results are local laboratory measurements, not field Core Web Vitals. Automated axe/keyboard checks do not replace a manual accessibility audit.

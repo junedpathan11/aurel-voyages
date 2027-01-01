@@ -1,8 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { expectViewportBounds, mobileMenuPanel, mobileMenuSummary } from "./helpers";
 
-const baseURL = "http://127.0.0.1:3000";
-
 /** Snapshot of the currently focused element, for real Tab-traversal tests. */
 async function focusedSnapshot(page: Page) {
   return page.evaluate(() => {
@@ -261,7 +259,7 @@ test("no-JS mobile disclosure on a detail page stays in flow and reaches the con
 
   try {
     const page = await context.newPage();
-    await page.goto(`${baseURL}/destinations/kyoto`);
+    await page.goto("/destinations/kyoto");
     const panel = page.locator(mobileMenuPanel);
     const summary = page.locator(mobileMenuSummary);
     await summary.click();
@@ -280,7 +278,7 @@ test("no-JS mobile disclosure on a detail page stays in flow and reaches the con
     await expect(panel).toHaveCSS("position", "static");
 
     // Destinations route also works without JS from a detail page.
-    await page.goto(`${baseURL}/destinations/kyoto`, { waitUntil: "domcontentloaded" });
+    await page.goto("/destinations/kyoto", { waitUntil: "domcontentloaded" });
     await page.locator(mobileMenuSummary).click();
     await page.locator(`${mobileMenuPanel} a[href="/destinations"]`).click();
     await page.waitForURL("**/destinations", { waitUntil: "domcontentloaded" });

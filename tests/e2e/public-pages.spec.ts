@@ -172,11 +172,11 @@ test("public content is present without JavaScript (server-rendered)", async ({ 
   const context = await browser.newContext({ javaScriptEnabled: false });
   try {
     const page = await context.newPage();
-    await page.goto("http://127.0.0.1:3000/destinations");
+    await page.goto("/destinations");
     await expect(page.getByRole("heading", { level: 1 })).toContainText("Where to,");
     await expect(page.locator("[data-destination-card]")).toHaveCount(4);
 
-    await page.goto("http://127.0.0.1:3000/journeys/amalfi-at-your-own-pace");
+    await page.goto("/journeys/amalfi-at-your-own-pace");
     await expect(page.getByRole("heading", { level: 1 })).toContainText(
       "Amalfi, at your own pace",
     );
