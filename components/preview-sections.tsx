@@ -1,3 +1,5 @@
+import { ButtonLink } from "@/components/button";
+
 export function PreviewSections() {
   return (
     <>
@@ -5,10 +7,10 @@ export function PreviewSections() {
         id="planner-preview"
         tabIndex={-1}
         aria-labelledby="planner-preview-heading"
-        className="bg-ivory py-16 focus-visible:outline-2 focus-visible:outline-offset-4 md:py-24"
+        className="bg-ivory py-16 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gold-text md:py-24"
       >
         <div className="mx-auto max-w-[1280px] px-5 md:px-8 lg:px-16">
-          <p className="eyebrow text-gold-text">Planner · M3</p>
+          <p className="eyebrow text-gold-text">The planner</p>
           <h2
             id="planner-preview-heading"
             className="font-editorial mt-4 max-w-[620px] text-[38px] leading-[1.08] text-charcoal md:text-[50px]"
@@ -16,9 +18,15 @@ export function PreviewSections() {
             An itinerary, <em className="font-normal italic">considered.</em>
           </h2>
           <p className="mt-5 max-w-[62ch] text-[14px] leading-relaxed text-muted">
-            This is a homepage preview, not an active planner. Stop editing, reordering, saved
-            state and animated summaries arrive in M3; no itinerary is submitted here.
+            Choose the places that call to you, shape each stay to your own pace and see the
+            rhythm of the whole journey come together. Your itinerary is kept in this browser
+            so you can return to it whenever you like.
           </p>
+          <div className="mt-8">
+            <ButtonLink href="/planner" variant="primary" arrow>
+              Plan your journey
+            </ButtonLink>
+          </div>
         </div>
       </section>
 
@@ -26,10 +34,10 @@ export function PreviewSections() {
         id="concierge-preview"
         tabIndex={-1}
         aria-labelledby="concierge-preview-heading"
-        className="bg-sand py-16 focus-visible:outline-2 focus-visible:outline-offset-4 md:py-24"
+        className="bg-sand py-16 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-gold-text md:py-24"
       >
         <div className="mx-auto max-w-[1280px] px-5 md:px-8 lg:px-16">
-          <p className="eyebrow text-gold-text">Concierge · M4</p>
+          <p className="eyebrow text-gold-text">Concierge</p>
           <h2
             id="concierge-preview-heading"
             className="font-editorial mt-4 max-w-[620px] text-[38px] leading-[1.08] text-charcoal md:text-[50px]"
@@ -37,8 +45,9 @@ export function PreviewSections() {
             A journey shaped <em className="font-normal italic">around you.</em>
           </h2>
           <p className="mt-5 max-w-[62ch] text-[14px] leading-relaxed text-muted">
-            Concierge requests and responses are deferred to M4. No message is sent and no real
-            availability or booking is implied by this preview.
+            When you are ready, share your journey with a concierge and they will take care
+            of the rest. This preview simply introduces the service — no message is sent, and
+            no real availability or booking is implied by it.
           </p>
         </div>
       </section>

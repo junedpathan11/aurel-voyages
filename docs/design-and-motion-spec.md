@@ -55,12 +55,12 @@ The hero uses a larger responsive clamp while preserving the same line-height sa
 | `DestinationCard` | Editorial photo and derived journey count; M1 cards are static, not misleading links |
 | `JourneyCollection` | Asymmetric four-destination layout; **four destinations**, six canonical journeys |
 | `FeaturedJourney` | One canonical Amalfi preview with an honest M2 detail-state note; no journey CTA to specimens |
-| `PreviewSections` | Static planner (M3) and concierge (M4) destinations for in-page navigation |
+| `PreviewSections` | Planner preview linking to the functional M3 planner, and concierge (M4) preview destination for in-page navigation |
 | `DesignSpecimens` at `/design-foundation` | Reviewer-only token, type, control and motion reference, separate from `/` |
 | `Reveal` | Transform-only Motion scroll reveal; opacity stays 1 so focusable descendants remain visible |
 | `SiteFooter` | Brand note, demo-content disclosure and accessible Image credits disclosure |
 
-The homepage does not contain the design-specimen section. The reviewer route is not a customer route. As of M2 the homepage destination cards and featured journey use functional database-backed routes (`/destinations`, `/destinations/[slug]`, `/journeys/[slug]`); planner and concierge remain honest homepage preview anchors (`/#planner-preview`, `/#concierge-preview`) until M3/M4, and no `/planner` or `/concierge` route is introduced.
+The homepage does not contain the design-specimen section. The reviewer route is not a customer route. As of M2 the homepage destination cards and featured journey use functional database-backed routes (`/destinations`, `/destinations/[slug]`, `/journeys/[slug]`); the planner is the functional M3 route `/planner` (the `/#planner-preview` anchor is preserved and links to it), while concierge remains the honest homepage preview anchor `/#concierge-preview` until M4; no `/concierge` route is introduced in M3.
 
 ## Motion choreography
 
@@ -71,7 +71,7 @@ Motion is implemented with **Motion (`motion/react`) and CSS only**. Easing: `cu
 3. **Scroll interactions** — `Reveal` uses `whileInView` (`once`, 8% threshold), 650ms and a 20px rise. Opacity remains 1 throughout, so links and other focusable descendants are never hidden while waiting for reveal. Editorial section transitions use ivory/midnight bands and hairline rules rather than hidden content.
 4. **Navigation and cards** — menu entrance is a 220ms transform-only reveal; UI color transitions are 200ms; card image zoom is at most 1.045 over 600ms. The mobile drawer is a non-modal native disclosure with JS and a normal-flow native fallback without JS. With JS it retains the approved fixed appearance below the 64px header to the viewport bottom with internal scrolling.
 5. **Journey details (M2)** — Day-by-day editorial storytelling and keyboard-accessible gallery transitions; no autoplay. Implemented in M2 with the ordered itinerary timeline and shared `Gallery` component (buttons, arrow keys, thumbnails, polite live counter; plain captioned figure for single-image journeys).
-6. **Planner (planned M3)** — Smooth stop reordering, accordion transitions and animated summary updates; deterministic rules are unchanged and no planner is active in M1.
+6. **Planner (M3, implemented)** — Keyboard stop reordering (Move up/Move down), mobile accordion stops with a sticky summary, deterministic pace/duration rules, and versioned browser persistence; reduced motion is honored and touch/keyboard targets stay large.
 
 ### Reduced motion, keyboard and performance
 

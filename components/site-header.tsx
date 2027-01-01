@@ -10,12 +10,12 @@ export interface NavLink {
 }
 
 /**
- * Functional public route for Destinations; Planner (M3) and Concierge (M4)
- * stay honest homepage preview anchors until those milestones ship.
+ * Functional public routes for Destinations (M2) and Planner (M3);
+ * Concierge (M4) stays an honest homepage preview anchor.
  */
 export const canonicalNavLinks: readonly NavLink[] = [
   { label: "Destinations", href: "/destinations" },
-  { label: "Planner", href: "/#planner-preview" },
+  { label: "Planner", href: "/planner" },
   { label: "Concierge", href: "/#concierge-preview" },
 ] as const;
 
@@ -208,8 +208,8 @@ export function SiteHeader({
                 ))}
               </nav>
               <p className="mt-6 text-[12px] leading-relaxed text-ivory/65">
-                Planner and concierge previews are on the homepage; both arrive in later
-                milestones.
+                Explore destinations, compose a journey in the planner, or read about the
+                concierge on the homepage.
               </p>
             </div>
           </div>

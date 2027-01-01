@@ -196,7 +196,7 @@ export default async function JourneyDetailPage({ params }: JourneyPageProps) {
         className="on-dark bg-midnight py-16 text-ivory focus-visible:outline-2 focus-visible:outline-offset-4 md:py-24"
       >
         <div className="mx-auto max-w-[1280px] px-5 md:px-8 lg:px-16">
-          <p className="eyebrow text-champagne">Concierge · M4</p>
+          <p className="eyebrow text-champagne">Concierge</p>
           <h2
             id="journey-concierge-heading"
             className="font-editorial mt-4 max-w-[620px] text-[36px] leading-[1.08] md:text-[46px]"
@@ -204,9 +204,9 @@ export default async function JourneyDetailPage({ params }: JourneyPageProps) {
             A journey shaped <em className="font-normal italic">around you.</em>
           </h2>
           <p className="mt-5 max-w-[62ch] text-[14px] leading-relaxed text-ivory/75">
-            Concierge requests arrive in M4. This preview sends nothing: no message is submitted,
-            and no availability, pricing or booking is implied for {journey.title}. In the
-            meantime, explore the{" "}
+            This preview sends nothing: no message is submitted, and no availability, pricing or
+            booking is implied for {journey.title}. Our concierge service is being prepared, so
+            in the meantime, explore the{" "}
             <Link
               href={`/destinations/${destination.slug}`}
               className="underline decoration-champagne underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4"

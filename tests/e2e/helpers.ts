@@ -13,6 +13,7 @@ export async function expectViewportBounds(page: Page) {
       "main h2",
       "main h3",
       "[data-hero-picture]",
+      "[data-scroll-container]",
       "a",
       "button",
       "summary",
@@ -23,8 +24,14 @@ export async function expectViewportBounds(page: Page) {
       const rect = element.getBoundingClientRect();
       const inClosedDetails =
         element.closest("details:not([open])") !== null && element.tagName !== "SUMMARY";
+      // Filter chips intentionally scroll inside their own bounded container;
+      // the container itself is still checked against the viewport.
+      const inScrollContainer =
+        element.closest("[data-scroll-container]") !== null &&
+        !element.hasAttribute("data-scroll-container");
       if (
         inClosedDetails ||
+        inScrollContainer ||
         style.display === "none" ||
         style.visibility === "hidden" ||
         rect.width === 0 ||

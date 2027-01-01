@@ -53,6 +53,17 @@ export interface DestinationDetail extends DestinationSummary {
   journeys: JourneySummary[];
 }
 
+/**
+ * Discovery filter vocabulary and destination→style relationships derived
+ * directly from database rows. No client-side runtime content constants.
+ */
+export interface DiscoveryCatalog {
+  destinations: DestinationSummary[];
+  regions: Region[];
+  styles: JourneyStyle[];
+  stylesByDestination: Record<string, JourneyStyle[]>;
+}
+
 export interface ItineraryDay {
   dayNumber: number;
   title: string;
@@ -164,6 +175,35 @@ export async function getDestinations(): Promise<DestinationSummary[]> {
     orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
   });
   return rows.map(toDestinationSummary);
+}
+
+/**
+ * Server-only discovery catalog. Region options come from Destination rows in
+ * canonical sort order; Style options and the per-destination style map come
+ * from the actual Journey→Destination relationships, so a filter can never
+ * advertise a style that no database-backed journey provides.
+ */
+export async function getDiscoveryCatalog(): Promise<DiscoveryCatalog> {
+  const [destinations, journeyLinks] = await Promise.all([
+    getDestinations(),
+    prisma.journey.findMany({
+      select: { destinationId: true, style: true },
+      orderBy: [{ destination: { sortOrder: "asc" } }, { sortOrder: "asc" }],
+    }),
+  ]);
+
+  const regions = Array.from(new Set(destinations.map((destination) => destination.region)));
+  const styles = Array.from(new Set(journeyLinks.map((link) => link.style)));
+  const stylesByDestination: Record<string, JourneyStyle[]> = {};
+  for (const destination of destinations) {
+    stylesByDestination[destination.id] = [];
+  }
+  for (const link of journeyLinks) {
+    const list = stylesByDestination[link.destinationId];
+    if (list && !list.includes(link.style)) list.push(link.style);
+  }
+
+  return { destinations, regions, styles, stylesByDestination };
 }
 
 export async function getDestinationBySlug(slug: string): Promise<DestinationDetail | null> {
