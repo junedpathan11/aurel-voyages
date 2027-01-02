@@ -149,7 +149,7 @@ export default async function DestinationsPage({ searchParams }: DestinationsPag
                       <DestinationCard
                         destination={destination}
                         index={canonicalIndices.get(destination.id) ?? index + 1}
-                        aspectClassName="aspect-[5/4]"
+                        aspectClassName="aspect-[4/5] md:aspect-[5/4]"
                         headingLevel={2}
                         href={`/destinations/${destination.slug}`}
                         priority={index < 2}

@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { parse as parsePgConnectionString } from "pg-connection-string";
@@ -297,52 +298,6 @@ async function listPublicRelations(prisma: PrismaClient): Promise<string[]> {
 
 export const INITIAL_MIGRATION_FOLDER = "20261231120000_init";
 
-/**
- * Later migrations that may be replayed against an owned database. Each must
- * be reviewed as additive and idempotent (ADD COLUMN IF NOT EXISTS only). Any
- * new committed migration folder is refused here until it is reviewed and
- * added, so an owned database is never changed by an unreviewed migration.
- */
-export const ADDITIVE_MIGRATION_ALLOWLIST = ["20270102120000_m4_5a_editorial_content"] as const;
-
-const ADDITIVE_STATEMENT = /^ALTER TABLE "[A-Za-z_]+" ADD COLUMN IF NOT EXISTS "[A-Za-z_]+"\s/;
-
-/** Remove `--` line comments (migration headers) before statement splitting. */
-function stripSqlLineComments(sql: string): string {
-  return sql
-    .split("\n")
-    .filter((line) => !line.trimStart().startsWith("--"))
-    .join("\n");
-}
-
-/** Refuse unless the owned-database migration set is exactly the reviewed allowlist. */
-export function assertAdditiveMigrationSet(
-  folders: readonly string[],
-  readSql: (folder: string) => string,
-): void {
-  const later = folders.filter((folder) => folder !== INITIAL_MIGRATION_FOLDER);
-  const unreviewed = later.filter(
-    (folder) => !(ADDITIVE_MIGRATION_ALLOWLIST as readonly string[]).includes(folder),
-  );
-  if (unreviewed.length > 0) {
-    throw new Error(
-      `Refusing to replay unreviewed migrations onto an owned test database: ${unreviewed.join(", ")}. No records were changed.`,
-    );
-  }
-  for (const folder of later) {
-    const statements = stripSqlLineComments(readSql(folder))
-      .split(/;\s*\n/)
-      .map((statement) => statement.trim())
-      .filter((statement) => statement.length > 0);
-    const nonAdditive = statements.filter((statement) => !ADDITIVE_STATEMENT.test(statement));
-    if (nonAdditive.length > 0) {
-      throw new Error(
-        `Refusing to replay migration ${folder}: it contains a non-additive statement. No records were changed.`,
-      );
-    }
-  }
-}
-
 /** Committed migration folders in lexical (timestamp) order. */
 export function listCommittedMigrationFolders(migrationsRoot = join(process.cwd(), "prisma/migrations")): string[] {
   return readdirSync(migrationsRoot, { withFileTypes: true })
@@ -351,33 +306,129 @@ export function listCommittedMigrationFolders(migrationsRoot = join(process.cwd(
     .sort();
 }
 
+export interface ReviewedMigration {
+  folder: string;
+  /** SHA-256 of the exact committed migration.sql bytes (comments included). */
+  sha256: string;
+}
+
+/**
+ * Later migrations that may be replayed against an owned database. Each is
+ * pinned to the SHA-256 of its reviewed bytes, so any edit (including an added
+ * clause after an allowed statement) refuses the replay. Unreviewed folders are
+ * refused as well.
+ */
+export const ADDITIVE_MIGRATION_ALLOWLIST: readonly ReviewedMigration[] = [
+  {
+    folder: "20270102120000_m4_5a_editorial_content",
+    sha256: "cd0d2d679447f6815ea84a05512ba3f70c34a1c22717f4cbaf1b4e130c212c1d",
+  },
+];
+
+/**
+ * The only statement shape an owned-database replay may execute: a single
+ * JSONB ADD COLUMN IF NOT EXISTS with the canonical default. Anchored at both
+ * ends, so trailing clauses (for example `, DROP COLUMN ...`) never match.
+ */
+const ADDITIVE_STATEMENT =
+  /^ALTER TABLE "(Destination|Journey)" ADD COLUMN IF NOT EXISTS "[A-Za-z]+" JSONB NOT NULL DEFAULT '\[\]'$/;
+
+/** Remove `--` line comments (migration headers) before statement splitting. */
+export function stripSqlLineComments(sql: string): string {
+  return sql
+    .split("\n")
+    .filter((line) => !line.trimStart().startsWith("--"))
+    .join("\n");
+}
+
+/** Split a committed migration into trimmed statements (no literal semicolons exist). */
+export function splitMigrationStatements(sql: string): string[] {
+  return stripSqlLineComments(sql)
+    .split(";")
+    .map((statement) => statement.trim())
+    .filter((statement) => statement.length > 0);
+}
+
+export function sha256Hex(text: string): string {
+  return createHash("sha256").update(text, "utf8").digest("hex");
+}
+
+/**
+ * Validate every later migration before any statement is executed, and return
+ * the full ordered plan. Throws on an unreviewed folder, a changed file (hash
+ * mismatch), or any statement that is not exactly the reviewed shape.
+ */
+export function planAdditiveMigrations(
+  folders: readonly string[],
+  readSql: (folder: string) => string,
+  allowlist: readonly ReviewedMigration[] = ADDITIVE_MIGRATION_ALLOWLIST,
+): string[] {
+  const later = folders.filter((folder) => folder !== INITIAL_MIGRATION_FOLDER);
+  const reviewedFolders = allowlist.map((entry) => entry.folder);
+  const unreviewed = later.filter((folder) => !reviewedFolders.includes(folder));
+  if (unreviewed.length > 0) {
+    throw new Error(
+      `Refusing to replay unreviewed migrations onto an owned test database: ${unreviewed.join(", ")}. No records were changed.`,
+    );
+  }
+  const plan: string[] = [];
+  for (const folder of later) {
+    const raw = readSql(folder);
+    const pinned = allowlist.find((entry) => entry.folder === folder);
+    if (!pinned || sha256Hex(raw) !== pinned.sha256) {
+      throw new Error(
+        `Refusing to replay migration ${folder}: its contents differ from the reviewed copy. No records were changed.`,
+      );
+    }
+    for (const statement of splitMigrationStatements(raw)) {
+      if (!ADDITIVE_STATEMENT.test(statement)) {
+        throw new Error(
+          `Refusing to replay migration ${folder}: a statement is not the reviewed additive shape. No records were changed.`,
+        );
+      }
+      plan.push(statement);
+    }
+  }
+  return plan;
+}
+
+/** Back-compat assertion wrapper used by the unit tests. */
+export function assertAdditiveMigrationSet(
+  folders: readonly string[],
+  readSql: (folder: string) => string,
+  allowlist?: readonly ReviewedMigration[],
+): void {
+  planAdditiveMigrations(folders, readSql, allowlist);
+}
+
+const defaultReadSql = (folder: string) =>
+  readFileSync(join(process.cwd(), "prisma/migrations", folder, "migration.sql"), "utf8");
+
 /**
  * Apply committed migration SQL. Empty databases receive every migration in
- * order (`includeInitial: true`). Owned databases receive only the later,
- * idempotent additive migrations; the initial CREATE TABLE statements are
- * never replayed against existing tables.
+ * order (`includeInitial: true`). Owned databases receive ONLY the reviewed
+ * additive plan: it is fully validated first, so a rejected migration performs
+ * no writes at all.
  */
-async function applyMigrationSql(
-  prisma: PrismaClient,
+export async function applyMigrationSql(
+  prisma: { $executeRawUnsafe: (query: string) => Promise<unknown> },
   options: { includeInitial: boolean },
+  io: {
+    readSql?: (folder: string) => string;
+    allowlist?: readonly ReviewedMigration[];
+  } = {},
 ): Promise<void> {
-  const readSql = (folder: string) =>
-    readFileSync(join(process.cwd(), "prisma/migrations", folder, "migration.sql"), "utf8");
+  const readSql = io.readSql ?? defaultReadSql;
   const all = listCommittedMigrationFolders();
   if (!options.includeInitial) {
-    // Validate the whole set before any statement runs.
-    assertAdditiveMigrationSet(all, readSql);
+    const plan = planAdditiveMigrations(all, readSql, io.allowlist);
+    for (const statement of plan) {
+      await prisma.$executeRawUnsafe(statement);
+    }
+    return;
   }
-  const folders = all.filter((folder) => options.includeInitial || folder !== INITIAL_MIGRATION_FOLDER);
-  for (const folder of folders) {
-    const sql = readSql(folder);
-    // Committed migrations contain no semicolons inside string literals, so
-    // splitting on statement terminators is safe here.
-    const statements = stripSqlLineComments(sql)
-      .split(/;\s*\n/)
-      .map((statement) => statement.trim())
-      .filter((statement) => statement.length > 0);
-    for (const statement of statements) {
+  for (const folder of all) {
+    for (const statement of splitMigrationStatements(readSql(folder))) {
       await prisma.$executeRawUnsafe(statement);
     }
   }

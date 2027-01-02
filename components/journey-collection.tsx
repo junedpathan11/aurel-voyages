@@ -11,7 +11,14 @@ const asymmetricClasses = [
   "md:col-span-5 md:col-start-8 md:mt-20",
 ] as const;
 
-const aspectClasses = ["aspect-[4/5]", "aspect-[5/4]", "aspect-[5/4]", "aspect-[4/5]"] as const;
+// Portrait frames on mobile keep each subject above the text panel; the
+// landscape frames are restored from md upwards.
+const aspectClasses = [
+  "aspect-[4/5]",
+  "aspect-[4/5] md:aspect-[5/4]",
+  "aspect-[4/5] md:aspect-[5/4]",
+  "aspect-[4/5]",
+] as const;
 
 const revealDelays = [0, 0.08, 0, 0.08] as const;
 

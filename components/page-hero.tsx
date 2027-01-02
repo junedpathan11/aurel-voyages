@@ -43,10 +43,11 @@ export function PageHero({ image, imageAlt, activeHref, children }: PageHeroProp
         className="absolute inset-x-0 bottom-0 top-[22%] z-[6] bg-gradient-to-b from-transparent via-midnight/70 via-[30%] to-midnight/85"
         aria-hidden="true"
       />
-      {/* Text-side wash: a light uniform layer only behind the hero copy so
-          the eyebrow and metadata keep AA contrast; the photograph stays
-          visible across the rest of the frame. */}
-      <div className="absolute inset-0 z-[7] bg-midnight/30" aria-hidden="true" />
+      {/* Desktop text-side wash: a light uniform layer behind the hero copy
+          so the eyebrow and metadata keep AA contrast. Hidden on mobile, where
+          the vertical hero-scrim (globals.css) carries the text contrast and
+          leaves the photograph visible. */}
+      <div className="absolute inset-0 z-[7] hidden bg-midnight/30 md:block" aria-hidden="true" />
       <div className="hero-scrim absolute inset-0 z-10" aria-hidden="true" />
 
       <SiteHeader activeHref={activeHref} variant="inverse" />

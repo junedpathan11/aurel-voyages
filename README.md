@@ -33,7 +33,7 @@ The scoped correction preserves the approved M1–M4 implementation, design, pho
 
 **Mandatory M5 deployment gate:** before public deployment, the owner must provide and verify a valid public **HTTPS** `NEXT_PUBLIC_SITE_URL` origin. The local HTTP fallback and placeholder origins are not deployment configuration. M5 deployment, CI and public exposure remain unimplemented; this correction does not authorize them.
 
-## What M4.5A adds (PR open for review, not merged)
+## What M4.5A adds (PR #5 open for independent review, not merged)
 
 - `/journeys` collection page, server-rendered from PostgreSQL, with ItemList structured data and cross-links to destinations, planner and concierge.
 - Editorial depth for the four destinations and six journeys (travel seasons, highlights, signature experiences, journey characteristics, illustrative stays and activities), seeded through one additive migration (`prisma/migrations/20270102120000_m4_5a_editorial_content`). Copy is general guidance; it is **not yet verified against official sources**. See `docs/editorial-sources.md`.
@@ -41,6 +41,9 @@ The scoped correction preserves the approved M1–M4 implementation, design, pho
 - Navigation: a Journeys link in the desktop and mobile navigation.
 - Dev-only component tests (Vitest with jsdom, React Testing Library) in `tests/components/`.
 - No new photographs were added (see `docs/image-attributions.md`). No mock-content fallback was introduced.
+- Review-round corrections: mobile detail heroes use a lighter vertical scrim so the photograph shows through (rendered AA contrast still enforced); mobile destination frames are portrait so Rajasthan's fort is not covered by the text panel; the owned-test-database replay is pinned to the reviewed migration by SHA-256 and validates every statement before any write.
+- Loading boundaries for journey and destination routes were tried and **removed**. They are **not implemented**: the routes are statically generated and the boundaries broke no-JS rendering and 404 status.
+- Release gates (M5, not yet done): verify every editorial claim against its official source, and run `prisma migrate deploy` successfully against a real database.
 
 ## What M1 delivered (merged)
 
