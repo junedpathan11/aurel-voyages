@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { parse as parsePgConnectionString } from "pg-connection-string";
 import type { PrismaClient } from "@/generated/prisma/client";
 import { seedCanonicalData } from "@/prisma/seed-data";
 
@@ -11,20 +12,22 @@ import { seedCanonicalData } from "@/prisma/seed-data";
  *
  * - `assertDedicatedTestDatabase` requires the database name to contain
  *   "test" and to differ from the runtime `DATABASE_URL` under normalized
- *   connection-URL identity (protocol `postgres:`/`postgresql:` unified,
- *   default PostgreSQL port 5432 applied, host case-insensitive, query
- *   parameters such as `?schema=` ignored; loopback aliases are normalized
- *   conservatively). The runtime URL is loaded the same way as everywhere
- *   else (`dotenv/config`, imported by the suite before any environment is
- *   read).
+ *   connection-URL identity. The installed `pg-connection-string` parser
+ *   supplies effective host/port/database values, including strict single
+ *   host/port query overrides; protocol aliases, the default port, host case
+ *   and loopback aliases are normalized conservatively. Duplicate, malformed,
+ *   empty, credential, session and TLS overrides fail closed with sanitized
+ *   errors. The runtime URL is loaded the same way as everywhere else
+ *   (`dotenv/config`, imported by the suite before any environment is read).
  * - `bootstrapTestDatabase` inspects the `public` schema first:
  *   - EMPTY (no user relations): applies the committed migration, writes
  *     an ownership marker table, and seeds. This suite created everything
  *     that exists afterwards.
  *   - OWNED (exactly the canonical tables plus the marker): the database
- *     is provably the one a previous suite run bootstrapped from empty.
- *     Only row deletions in the known content/inquiry tables are allowed,
- *     followed by re-seeding. No schema or table is ever dropped.
+ *     must contain exactly one `aurel-integration` marker row before any
+ *     deletion or reseeding. Only row deletions in the known content/inquiry
+ *     tables are allowed, followed by re-seeding. No schema or table is ever
+ *     dropped.
  *   - FOREIGN (anything else, including a database with pre-existing
  *     tables and no marker): bootstrap refuses and touches nothing.
  *
@@ -32,7 +35,17 @@ import { seedCanonicalData } from "@/prisma/seed-data";
  */
 
 export const TEST_BOOTSTRAP_MARKER_TABLE = "_aurel_test_bootstrap";
+export const INTEGRATION_TEST_SUITE = "aurel-integration";
 export const E2E_TEST_SUITE = "aurel-e2e";
+
+const INVALID_DATABASE_URL_MESSAGE =
+  "Invalid database connection URL; expected a valid PostgreSQL URL with a database name.";
+const UNSAFE_DATABASE_OVERRIDE_MESSAGE =
+  "Database connection URL contains duplicate, ambiguous, or unsafe target/session/TLS overrides; refusing to continue.";
+// `schema` is Prisma's non-driver query option. Host and port are the only
+// driver target overrides accepted by the isolation guard. Everything else
+// can change credentials, session state, TLS, or which tables are visible.
+const ALLOWED_DATABASE_QUERY_PARAMETERS = new Set(["host", "port", "schema"]);
 
 /** Tables created by the committed migration (quoted, case-sensitive). */
 export const CANONICAL_TEST_TABLES = [
@@ -51,45 +64,155 @@ export interface DatabaseIdentity {
   database: string;
 }
 
+function invalidDatabaseUrl(): Error {
+  // Deliberately do not interpolate the input or a parser error: either can
+  // contain a username, password, or the complete connection URL.
+  return new Error(INVALID_DATABASE_URL_MESSAGE);
+}
+
+function unsafeDatabaseOverride(): Error {
+  return new Error(UNSAFE_DATABASE_OVERRIDE_MESSAGE);
+}
+
+function assertSafeUrlText(url: string): void {
+  if (
+    typeof url !== "string" ||
+    url.length === 0 ||
+    /[\u0000-\u0020\u007f]/.test(url)
+  ) {
+    throw invalidDatabaseUrl();
+  }
+  // The driver repairs some malformed percent escapes. Reject them here so
+  // malformed credentials cannot be silently normalized into a different
+  // connection string.
+  for (let index = 0; index < url.length; index += 1) {
+    if (url[index] === "%") {
+      if (!/^[0-9a-fA-F]{2}$/.test(url.slice(index + 1, index + 3))) {
+        throw invalidDatabaseUrl();
+      }
+      index += 2;
+    }
+  }
+  try {
+    // Also reject invalid UTF-8 percent sequences, which the driver can
+    // otherwise repair into replacement characters.
+    decodeURIComponent(url);
+  } catch {
+    throw invalidDatabaseUrl();
+  }
+}
+
+function assertValidHost(host: unknown): asserts host is string {
+  if (
+    typeof host !== "string" ||
+    host.length === 0 ||
+    host === "/" ||
+    /[\s,\[\]\u0000-\u001f\u007f]/.test(host) ||
+    (host.includes("/") && !host.startsWith("/"))
+  ) {
+    throw unsafeDatabaseOverride();
+  }
+}
+
+function parsePort(value: unknown, defaultWhenEmpty: boolean): number {
+  if (value === null || value === undefined || value === "") {
+    if (defaultWhenEmpty) return 5432;
+    throw unsafeDatabaseOverride();
+  }
+  if (typeof value !== "string" || !/^[0-9]+$/.test(value)) {
+    throw unsafeDatabaseOverride();
+  }
+  const port = Number(value);
+  if (!Number.isSafeInteger(port) || port < 1 || port > 65_535) {
+    throw unsafeDatabaseOverride();
+  }
+  return port;
+}
+
+function normalizeHost(host: string): string {
+  // A Unix socket is local even when its directory differs from the usual
+  // PostgreSQL socket directory. Treat all local socket aliases conservatively
+  // as loopback so a socket URL cannot disguise the runtime target.
+  if (host.startsWith("/")) return "loopback";
+  const normalized = host.toLowerCase();
+  return normalized === "localhost" ||
+    normalized === "::1" ||
+    /^127\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(normalized)
+    ? "loopback"
+    : normalized;
+}
+
 /**
- * Normalized identity of the database a connection URL points at. Two URLs
- * identify the same database when host (case-insensitive; percent-decoded
- * so unix-socket directories compare equal), effective port (explicit, or
- * the PostgreSQL default 5432), and database name all match. Credentials
- * and query parameters do not distinguish databases, so they are ignored;
- * loopback aliases are normalized to one conservative identity — the safe
- * direction for the isolation guard.
+ * Normalized identity of the database a connection URL points at. The
+ * installed pg-connection-string parser supplies the effective host, port and
+ * database, including its query-override behavior. Only single, strict host
+ * and port query overrides (plus Prisma's inert schema option) are accepted;
+ * duplicate, empty, malformed, session, credential and TLS overrides fail
+ * closed. Credentials do not distinguish databases. Loopback aliases and
+ * local Unix sockets are normalized conservatively to the safe direction for
+ * the isolation guard.
  */
 export function parseDatabaseIdentity(url: string): DatabaseIdentity {
+  assertSafeUrlText(url);
   let parsed: URL;
   try {
     parsed = new URL(url);
   } catch {
-    throw new Error(`Invalid database connection URL: ${url}`);
+    throw invalidDatabaseUrl();
   }
   if (parsed.protocol !== "postgres:" && parsed.protocol !== "postgresql:") {
-    throw new Error(
-      `Unsupported database URL protocol "${parsed.protocol}"; expected postgres:/postgresql:.`,
-    );
+    throw new Error("Unsupported database URL protocol; expected postgres: or postgresql:.");
   }
-  const database = decodeURIComponent(parsed.pathname.replace(/^\//, ""));
-  if (!database) {
-    throw new Error(`Database connection URL has no database name: ${url}`);
+  if (parsed.hash) throw unsafeDatabaseOverride();
+
+  const queryKeys = new Set<string>();
+  for (const [key] of parsed.searchParams.entries()) {
+    if (queryKeys.has(key) || !ALLOWED_DATABASE_QUERY_PARAMETERS.has(key)) {
+      throw unsafeDatabaseOverride();
+    }
+    queryKeys.add(key);
   }
-  const hostname = decodeURIComponent(parsed.hostname)
-    .toLowerCase()
-    .replace(/^\[|\]$/g, "");
-  // Loopback aliases can name the same local PostgreSQL cluster. Normalize
-  // them conservatively so a test URL cannot disguise the runtime target as a
-  // different host; no DNS resolution is attempted for remote hosts.
-  const host =
-    hostname === "localhost" || hostname === "::1" || /^127\.\d+\.\d+\.\d+$/.test(hostname)
-      ? "loopback"
-      : hostname;
+
+  const hostOverride = parsed.searchParams.get("host");
+  const portOverride = parsed.searchParams.get("port");
+  const schemaOverride = parsed.searchParams.get("schema");
+  if (hostOverride !== null) assertValidHost(hostOverride);
+  if (portOverride !== null) parsePort(portOverride, false);
+  if (
+    schemaOverride !== null &&
+    (schemaOverride.length === 0 || /[\u0000-\u001f\u007f]/.test(schemaOverride))
+  ) {
+    throw unsafeDatabaseOverride();
+  }
+
+  // pg-connection-string has special handling for an encoded socket in the
+  // authority when a host query override is also present. That combination is
+  // ambiguous about the database path, so refuse it rather than guessing.
+  const authorityHostname = parsed.hostname.replace(/^\[|\]$/g, "");
+  if (hostOverride !== null && /^%2f/i.test(authorityHostname)) {
+    throw unsafeDatabaseOverride();
+  }
+
+  let config: ReturnType<typeof parsePgConnectionString>;
+  try {
+    config = parsePgConnectionString(url);
+  } catch {
+    throw invalidDatabaseUrl();
+  }
+  assertValidHost(config.host);
+
+  if (config.database === null || config.database === undefined || config.database === "") {
+    throw new Error("Database connection URL has no database name.");
+  }
+  if (typeof config.database !== "string" || /[\u0000-\u001f\u007f]/.test(config.database)) {
+    throw invalidDatabaseUrl();
+  }
+  const port = parsePort(config.port, true);
   return {
-    host,
-    port: parsed.port ? Number(parsed.port) : 5432,
-    database,
+    host: normalizeHost(config.host),
+    // node-postgres ignores the TCP port for a domain socket.
+    port: config.host.startsWith("/") ? 5432 : port,
+    database: config.database,
   };
 }
 
@@ -99,6 +222,29 @@ export function sameDatabase(a: string, b: string): boolean {
   return (
     left.host === right.host && left.port === right.port && left.database === right.database
   );
+}
+
+/** Reject equivalent integration and E2E targets before either suite writes. */
+export function assertDistinctSuiteDatabases(
+  integrationDatabaseUrl: string | undefined,
+  e2eDatabaseUrl: string | undefined,
+): void {
+  if (!integrationDatabaseUrl || !e2eDatabaseUrl) return;
+  if (sameDatabase(integrationDatabaseUrl, e2eDatabaseUrl)) {
+    throw new Error(
+      "E2E_DATABASE_URL must differ from TEST_DATABASE_URL under normalized host/port/database identity. Browser and integration suites must not share records.",
+    );
+  }
+}
+
+/** Shared integration-suite entry guard, including the reciprocal E2E check. */
+export function assertIntegrationTestDatabase(
+  testDatabaseUrl: string | undefined,
+  runtimeDatabaseUrl: string | undefined,
+  e2eDatabaseUrl: string | undefined,
+): void {
+  assertDedicatedTestDatabase(testDatabaseUrl, runtimeDatabaseUrl);
+  assertDistinctSuiteDatabases(testDatabaseUrl, e2eDatabaseUrl);
 }
 
 /**
@@ -113,13 +259,13 @@ export function assertDedicatedTestDatabase(
 ): void {
   if (!testDatabaseUrl) {
     throw new Error(
-      `${variableName} is not set. Refusing to guess: point it at a dedicated test database, e.g. ${variableName}=postgresql://.../aurel_test.`,
+      `${variableName} is not set. Refusing to guess: point it at a dedicated test database whose name contains "test".`,
     );
   }
   const testIdentity = parseDatabaseIdentity(testDatabaseUrl);
   if (!/test/i.test(testIdentity.database)) {
     throw new Error(
-      `${variableName} must point to a dedicated test database (name containing "test"); got "${testIdentity.database}". Refusing to bootstrap a non-test database.`,
+      `${variableName} must point to a dedicated test database (name containing "test"). Refusing to bootstrap a non-test database.`,
     );
   }
   if (runtimeDatabaseUrl && sameDatabase(testDatabaseUrl, runtimeDatabaseUrl)) {
@@ -195,14 +341,16 @@ export async function bootstrapTestDatabase(
   }
 
   if (state === "owned") {
-    const markers = await prisma.$queryRawUnsafe<{ count: bigint }[]>(
-      `SELECT count(*) AS count FROM "${TEST_BOOTSTRAP_MARKER_TABLE}"`,
+    const markers = await prisma.$queryRawUnsafe<{ suite: string }[]>(
+      `SELECT "suite" FROM "${TEST_BOOTSTRAP_MARKER_TABLE}"`,
     );
-    if (markers[0]?.count !== 1n) {
+    if (markers.length !== 1 || markers[0]?.suite !== INTEGRATION_TEST_SUITE) {
       throw new Error(
-        `Refusing to bootstrap test database: ownership marker "${TEST_BOOTSTRAP_MARKER_TABLE}" does not contain exactly one bootstrap record, so ownership cannot be proven. Recreate the dedicated test database empty.`,
+        `Refusing to bootstrap test database: ownership marker "${TEST_BOOTSTRAP_MARKER_TABLE}" does not contain exactly one ${INTEGRATION_TEST_SUITE} record. The database was not created by the integration suite; no records were changed.`,
       );
     }
+    // This is deliberately after the exact suite-marker check: an E2E-owned
+    // or otherwise unrecognized marker must refuse before any delete/reseed.
     await clearSuiteOwnedRows(prisma);
     await seedCanonicalData(prisma);
     return "reused-owned";
@@ -214,7 +362,7 @@ export async function bootstrapTestDatabase(
     `CREATE TABLE "${TEST_BOOTSTRAP_MARKER_TABLE}" ("singleton" boolean PRIMARY KEY, "bootstrapped_at" timestamptz NOT NULL DEFAULT now(), "suite" text NOT NULL)`,
   );
   await prisma.$executeRawUnsafe(
-    `INSERT INTO "${TEST_BOOTSTRAP_MARKER_TABLE}" ("singleton", "suite") VALUES (true, 'aurel-integration')`,
+    `INSERT INTO "${TEST_BOOTSTRAP_MARKER_TABLE}" ("singleton", "suite") VALUES (true, '${INTEGRATION_TEST_SUITE}')`,
   );
   await seedCanonicalData(prisma);
   return "created-empty";

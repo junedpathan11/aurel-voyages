@@ -8,7 +8,11 @@ import {
   PostgresInquiryRepository,
 } from "@/lib/inquiry-repositories";
 import type { InquiryRateLimitRepository } from "@/lib/rate-limit";
-import { assertDedicatedTestDatabase, bootstrapTestDatabase } from "./test-database";
+import {
+  assertDedicatedTestDatabase,
+  assertIntegrationTestDatabase,
+  bootstrapTestDatabase,
+} from "./test-database";
 
 vi.mock("server-only", () => ({}));
 
@@ -42,7 +46,11 @@ describeWithDb("PostgreSQL inquiry and atomic rate-limit integration", () => {
   let secondInquiryRepository: PostgresInquiryRepository;
 
   beforeAll(async () => {
-    assertDedicatedTestDatabase(testDatabaseUrl, process.env.DATABASE_URL);
+    assertIntegrationTestDatabase(
+      testDatabaseUrl,
+      process.env.DATABASE_URL,
+      process.env.E2E_DATABASE_URL,
+    );
     prisma = new PrismaClient({
       adapter: new PrismaPg({ connectionString: testDatabaseUrl as string }),
     });

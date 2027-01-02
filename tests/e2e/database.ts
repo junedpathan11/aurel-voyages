@@ -4,10 +4,10 @@ import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "@/generated/prisma/client";
 import { EXPECTED_SEED_COUNTS } from "@/prisma/seed-data";
 import {
+  assertDistinctSuiteDatabases,
   assertDedicatedTestDatabase,
   assertE2ETestDatabaseOwnership,
   bootstrapE2ETestDatabase,
-  sameDatabase,
 } from "../integration/test-database";
 import {
   deriveRateLimitKey,
@@ -140,9 +140,7 @@ export async function cleanupE2E(): Promise<void> {
   assertDedicatedTestDatabase(run.databaseUrl, runtimeDatabaseUrl, "E2E_DATABASE_URL");
   const integrationDatabaseUrl =
     process.env.E2E_INTEGRATION_DATABASE_URL ?? process.env.TEST_DATABASE_URL;
-  if (integrationDatabaseUrl && sameDatabase(run.databaseUrl, integrationDatabaseUrl)) {
-    throw new Error("E2E and integration databases are not distinct; refusing cleanup.");
-  }
+  assertDistinctSuiteDatabases(integrationDatabaseUrl, run.databaseUrl);
   requireRateLimitSecret({ RATE_LIMIT_SECRET: run.secret });
 
   const identities = new Set(

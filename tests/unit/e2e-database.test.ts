@@ -3,8 +3,10 @@ import type { PrismaClient } from "@/generated/prisma/client";
 import {
   assertE2ETestDatabaseOwnership,
   bootstrapE2ETestDatabase,
+  bootstrapTestDatabase,
   CANONICAL_TEST_TABLES,
   E2E_TEST_SUITE,
+  INTEGRATION_TEST_SUITE,
   TEST_BOOTSTRAP_MARKER_TABLE,
 } from "../integration/test-database";
 
@@ -50,10 +52,39 @@ describe("E2E database ownership regressions", () => {
       $queryRawUnsafe: vi
         .fn()
         .mockResolvedValueOnce(objects)
-        .mockResolvedValueOnce([{ suite: "aurel-integration" }]),
+        .mockResolvedValueOnce([{ suite: INTEGRATION_TEST_SUITE }]),
       $executeRawUnsafe: execute,
     } as unknown as PrismaClient;
     await expect(bootstrapE2ETestDatabase(prisma)).rejects.toThrow(/not created by the E2E suite/);
     expect(execute).not.toHaveBeenCalled();
+  });
+
+  it("refuses an E2E-owned database before integration deletion or reseeding", async () => {
+    const objects = [...CANONICAL_TEST_TABLES, TEST_BOOTSTRAP_MARKER_TABLE].map((relname) => ({
+      relname,
+    }));
+    const execute = vi.fn();
+    const transaction = vi.fn();
+    const deleteMany = vi.fn();
+    const upsert = vi.fn();
+    const prisma = {
+      $queryRawUnsafe: vi
+        .fn()
+        .mockResolvedValueOnce(objects)
+        .mockResolvedValueOnce([{ suite: E2E_TEST_SUITE }]),
+      $executeRawUnsafe: execute,
+      $transaction: transaction,
+      itineraryItem: { deleteMany },
+      conciergeInquiry: { deleteMany },
+      inquiryRateLimit: { deleteMany },
+      journey: { deleteMany, upsert },
+      destination: { deleteMany, upsert },
+    } as unknown as PrismaClient;
+
+    await expect(bootstrapTestDatabase(prisma)).rejects.toThrow(/aurel-integration/);
+    expect(execute).not.toHaveBeenCalled();
+    expect(transaction).not.toHaveBeenCalled();
+    expect(deleteMany).not.toHaveBeenCalled();
+    expect(upsert).not.toHaveBeenCalled();
   });
 });

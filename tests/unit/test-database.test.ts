@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   assertDedicatedTestDatabase,
+  assertIntegrationTestDatabase,
   CANONICAL_TEST_TABLES,
   classifyTestDatabase,
   parseDatabaseIdentity,
@@ -37,13 +38,70 @@ describe("database identity normalization", () => {
     ).toBe(true);
   });
 
-  it("ignores credentials and query parameters for identity", () => {
+  it("ignores credentials and Prisma's inert schema option for identity", () => {
     expect(
       sameDatabase(
-        "postgresql://alice:secret@db.example.com/aurel_test?schema=public&sslmode=require",
+        "postgresql://alice:secret@db.example.com/aurel_test?schema=public",
         "postgresql://bob@db.example.com:5432/aurel_test",
       ),
     ).toBe(true);
+  });
+
+  it("uses driver-compatible host and port query overrides for identity", () => {
+    const authority = "postgresql://user@127.0.0.1:5432/portfolio_test";
+    const queryPort = "postgresql://user@127.0.0.1:5433/portfolio_test?port=5432";
+    const queryHost = "postgresql://user@db.example.com:5432/portfolio_test?host=127.0.0.1";
+    expect(sameDatabase(authority, queryPort)).toBe(true);
+    expect(sameDatabase(authority, queryHost)).toBe(true);
+    expect(parseDatabaseIdentity(queryPort)).toEqual({
+      host: "loopback",
+      port: 5432,
+      database: "portfolio_test",
+    });
+  });
+
+  it("rejects duplicate and unsafe target/session/TLS overrides", () => {
+    const invalidOverrides = [
+      "host=one.example.com&host=two.example.com",
+      "port=5432&port=5433",
+      "host=",
+      "port=",
+      "host=one.example.com,two.example.com",
+      "port=5432abc",
+      "port=5432.0",
+      "port=%205432",
+      "port=-1",
+      "port=0",
+      "port=65536",
+      "options=-c%20search_path%3Dpublic",
+      "application_name=probe",
+      "user=other",
+      "password=other-secret",
+      "sslmode=require",
+    ];
+    for (const override of invalidOverrides) {
+      expect(() =>
+        parseDatabaseIdentity(`postgresql://user@db.example.com/aurel_test?${override}`),
+      ).toThrow(/duplicate, ambiguous, or unsafe/);
+    }
+  });
+
+  it("returns fixed sanitized errors for malformed credential-bearing URLs", () => {
+    const raw = "postgresql://alice:super-secret%ZZ@db.example.com/aurel_test";
+    let thrown: unknown;
+    try {
+      parseDatabaseIdentity(raw);
+    } catch (error) {
+      thrown = error;
+    }
+    expect(thrown).toBeInstanceOf(Error);
+    const message = (thrown as Error).message;
+    expect(message).toBe(
+      "Invalid database connection URL; expected a valid PostgreSQL URL with a database name.",
+    );
+    expect(message).not.toContain(raw);
+    expect(message).not.toContain("super-secret");
+    expect(message).not.toContain("alice");
   });
 
   it("compares hosts case-insensitively and decodes the database name", () => {
@@ -115,6 +173,16 @@ describe("assertDedicatedTestDatabase", () => {
     expect(() =>
       assertDedicatedTestDatabase("postgresql://user@127.0.0.1/aurel_test", undefined),
     ).not.toThrow();
+  });
+
+  it("rejects integration and E2E targets equivalent through query overrides", () => {
+    expect(() =>
+      assertIntegrationTestDatabase(
+        "postgresql://user@127.0.0.1:55432/aurel_test",
+        "postgresql://user@127.0.0.1:55432/aurel_voyages",
+        "postgresql://other@127.0.0.1:55433/aurel_test?port=55432",
+      ),
+    ).toThrow(/differ from TEST_DATABASE_URL/);
   });
 });
 

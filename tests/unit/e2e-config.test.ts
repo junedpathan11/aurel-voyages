@@ -63,4 +63,15 @@ describe("E2E database configuration refusal", () => {
       }),
     ).toThrow(/differ from TEST_DATABASE_URL/);
   });
+
+  it("refuses integration/E2E equivalence through host and port query overrides", () => {
+    expect(() =>
+      resolveE2EConfig({
+        DATABASE_URL: runtime,
+        E2E_DATABASE_URL:
+          "postgresql://other@127.0.0.1:55433/aurel_e2e_test?host=127.0.0.1&port=55432",
+        TEST_DATABASE_URL: "postgres://user@127.0.0.1:55432/aurel_e2e_test",
+      }),
+    ).toThrow(/differ from TEST_DATABASE_URL/);
+  });
 });

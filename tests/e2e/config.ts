@@ -2,8 +2,8 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
+  assertDistinctSuiteDatabases,
   assertDedicatedTestDatabase,
-  sameDatabase,
 } from "../integration/test-database";
 import { requireRateLimitSecret } from "../../lib/rate-limit";
 
@@ -34,14 +34,7 @@ export function resolveE2EConfig(
 
   const integrationDatabaseUrl =
     env.E2E_INTEGRATION_DATABASE_URL ?? env.TEST_DATABASE_URL;
-  if (
-    integrationDatabaseUrl &&
-    sameDatabase(databaseUrl as string, integrationDatabaseUrl)
-  ) {
-    throw new Error(
-      "E2E_DATABASE_URL must differ from TEST_DATABASE_URL under normalized host/port/database identity. Browser and integration suites must not share records.",
-    );
-  }
+  assertDistinctSuiteDatabases(integrationDatabaseUrl, databaseUrl);
 
   // Playwright may evaluate the config more than once, and the webServer is a
   // separate process. Reuse an explicitly supplied run identity so the server,

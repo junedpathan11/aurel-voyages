@@ -1,4 +1,4 @@
-# Aurel Voyages — verification records (M4 correction current; original M4 and M3/M2/M1 records preserved below)
+# Aurel Voyages — verification records (M4-01 follow-up current; original M4 and M3/M2/M1 records preserved below)
 
 **Date:** 2027-01-01 (UTC)<br>
 **Scope:** M4 implementation candidate on pinned branch `arena/a904818b-aurel-voyages`, based on verified main `b8dbf5764f5a3a2a77858f7f3a34b8f7c7d9628f` (M3 merged via PR #3). M1, M2 and M3 are independently approved and merged. M4 is an implementation report for independent review, not a merge approval, deployment or claim of field performance. The M3 correction record and the original M3/M2/M1 verification records below are preserved as historical records; their candidate-only status statements are superseded only by this current-status header and the merged-status notes in the README/handoff, not rewritten.
@@ -7,7 +7,7 @@
 
 ## M4 correction record — independent review findings M4-01…M4-04 (2027-01-01)
 
-**Baseline:** original M4 head `899d743fb5f2ed37cfd25be51f6c5816af269fb5`. **Branch:** `arena/a904818b-aurel-voyages`. **PR:** #4. The scoped correction starts from that exact head; its correction commit SHA, complete changed-file manifest, saved PR body and open/unmerged state are recorded in PR #4 after delivery. The original M4 implementation and all historical M1–M4 verification records below are preserved. This correction does not change approved design, photography, database schema/migrations, planner behavior or M1–M3 functionality. No public deployment, discretionary GitHub Actions, merge or M5 implementation was performed.
+**Baseline:** original M4 head `899d743fb5f2ed37cfd25be51f6c5816af269fb5`. **Branch:** `arena/a904818b-aurel-voyages`. **PR:** #4. The original scoped correction starts from that exact head; its correction commit SHA, complete changed-file manifest, saved PR body and open/unmerged state are recorded in PR #4 after delivery. The M4-01 follow-up below starts from exact head `827a04ce8fe417954ccc1e9373c477350b9086a5` and has its own delivery record in PR #4. The original M4 implementation and all historical M1–M4 verification records below are preserved. These corrections do not change approved design, photography, database schema/migrations, planner behavior or M1–M3 functionality. No public deployment, discretionary GitHub Actions, merge or M5 implementation was performed.
 
 ### Correction decisions and regressions
 
@@ -15,6 +15,28 @@
 - **M4-02 — committed form recovery and no-JS safety.** Focus is scheduled only after React commits the server errors and pending clears; a frame recheck refuses to focus a disabled control or disabled fieldset. Held-400 desktop/mobile regressions assert first-invalid-field focus, enabled state, `aria-invalid`, `aria-describedby`, visible error text, an unobstructed hit target and preservation of name, email, interest, message and honeypot values. The SSR form has no native API action/method, starts with a disabled fieldset, and renders the JavaScript-required notice before controls. No-JS tests prove no POST and working public navigation. Axe runs with cumulative `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`, `wcag22a` and `wcag22aa` tags.
 - **M4-03 — secret and response-time clock.** Missing, short, repeated-character and documented placeholder secrets fail closed, including explicit weak E2E secrets before startup. `.env.example` now has an empty `RATE_LIMIT_SECRET` placeholder and a Node crypto generation instruction. Vercel trusted identity remains the production default only with `VERCEL=1`; local/test identity is explicitly gated, loopback-bound and refused on Vercel. `Retry-After` is calculated from the injected clock at response time while retaining the original consumed fixed-window end, including delayed-repository and exact boundary regressions. The **10 attempts / 15 minutes** policy, atomic PostgreSQL upsert, window/identity HMAC keys, 24-hour cleanup and fail-closed behavior are unchanged. A 20-request browser regression produced exactly **10 HTTP 201 / 10 HTTP 429** responses with positive retry timing; the integration regression additionally verified **10 inquiry rows** and one limiter row with count **20**.
 - **M4-04 — crawl and structured data.** `/design-foundation` is removed from robots disallow but retains `noindex` and sitemap exclusion; `/api/` remains disallowed. Filtered discovery URLs omit structured data rather than deriving it from hidden/filter-inconsistent results. SEO regressions cover canonical metadata, robots, sitemap and structured-data behavior.
+
+### M4-01 follow-up — reciprocal ownership and driver-consistent identity (2027-01-01)
+
+**Baseline:** exact head `827a04ce8fe417954ccc1e9373c477350b9086a5`. This follow-up changes only the remaining M4-01 database-isolation issues. M4-02, M4-03, M4-04, approved design, photography, Prisma schema/migrations, planner behavior and all historical evidence remain unchanged. The follow-up commit SHA, changed-file manifest and PR update are recorded in PR #4 after delivery.
+
+- **Reciprocal ownership.** Integration bootstrap now requires exactly one `_aurel_test_bootstrap` row whose `suite` is exactly `aurel-integration` before `clearSuiteOwnedRows` or `seedCanonicalData` can run. An E2E-owned marker refuses with no deletion, reseeding, DDL or other write. E2E bootstrap and cleanup continue to require exactly one `aurel-e2e` marker and refuse integration ownership.
+- **Driver-consistent identity.** `parseDatabaseIdentity` uses the installed `pg-connection-string` **2.14.1** parser for effective host, port and database identity, including valid single `host`/`port` query overrides. Duplicate, empty, malformed, comma-separated, credential, session and TLS overrides fail closed; ports must be decimal integers from 1 through 65535. Only Prisma's inert `schema` option is additionally accepted. Validation errors are fixed and sanitized and never interpolate a raw connection URL, username, password or parser error.
+- **Shared suite-entry guard.** The same normalized distinct-target check is used by E2E configuration/cleanup and both integration suite entry points. Equivalent integration/E2E targets are refused when both URLs are configured, including targets made equivalent by query overrides.
+- **Deterministic regressions.** Unit coverage includes E2E-owned refusal before integration writes, continued integration-owned refusal by E2E, host/port query-override equivalence, duplicate/unsafe override refusal and sanitized malformed credential-bearing URL errors. Real PostgreSQL coverage uses sentinel inquiry/canonical rows to prove a refused integration bootstrap leaves records and the E2E marker untouched, then restores only its own probe state.
+
+#### Follow-up checks (actual results)
+
+| Check | Actual result |
+|---|---|
+| `npm run typecheck` | Passed (`tsc --noEmit`, exit 0). |
+| `npm run lint` | Passed (`eslint .`, no errors or warnings). |
+| `npm run test:unit` | **15 test files passed; 147/147 tests passed.** |
+| Dedicated real-PostgreSQL integration | **2 files passed; 23/23 tests passed** on dedicated `aurel_test` at `127.0.0.1:55432`, with distinct runtime and E2E targets. Includes both reciprocal ownership regressions. |
+| Focused isolated E2E startup/submission/cleanup smoke | **2 tests passed** (Chromium desktop and mobile valid concierge submission), using the isolated production server and Playwright teardown. No complete browser suite was rerun. |
+| Final dedicated-database state | Integration marker `aurel-integration`; E2E marker `aurel-e2e`; each database has **4 destinations / 6 journeys / 31 itinerary items / 0 inquiries / 0 rate-limit rows**. No E2E state file or port-3000 listener remained. |
+
+The earlier complete non-evidence Chromium result (**190 slots; 171 passed, 19 intentionally skipped, 0 failed**), affected M4 evidence result (**4 slots; 2 passed, 2 skipped**), and four sanitized Lighthouse reports (**100** in every category) are preserved as historical evidence, not rerun or represented as new follow-up measurements.
 
 ### Final correction checks (actual results)
 
