@@ -550,7 +550,7 @@ export function Planner({ catalog }: PlannerProps) {
           <div className="mt-4 md:mt-6">
             {state.stops.length > 0 ? (
               <ButtonLink
-                href="/#concierge-preview"
+                href="/concierge"
                 variant="champagne"
                 arrow
                 data-planner-cta
@@ -574,8 +574,8 @@ export function Planner({ catalog }: PlannerProps) {
               data-planner-disclosure
               className="mt-2 text-[12px] leading-relaxed text-ivory/80"
             >
-              Inquiry submission is not available yet. Request concierge opens the concierge
-              preview on the homepage; no itinerary is sent.
+              Request concierge opens the demo inquiry form. Your planner stays in this browser;
+              no itinerary is sent automatically and no personal information is added to the URL.
             </p>
           </div>
         </div>

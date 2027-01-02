@@ -3,7 +3,14 @@ import { PrismaPg } from "@prisma/adapter-pg";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { PrismaClient } from "@/generated/prisma/client";
 import { EXPECTED_SEED_COUNTS, resetCanonicalData, seedCanonicalData } from "@/prisma/seed-data";
-import { assertDedicatedTestDatabase, bootstrapTestDatabase } from "./test-database";
+import {
+  assertIntegrationTestDatabase,
+  bootstrapE2ETestDatabase,
+  bootstrapTestDatabase,
+  E2E_TEST_SUITE,
+  INTEGRATION_TEST_SUITE,
+  TEST_BOOTSTRAP_MARKER_TABLE,
+} from "./test-database";
 
 vi.mock("server-only", () => ({}));
 
@@ -117,7 +124,11 @@ describeWithDb("PostgreSQL data layer integrity (dedicated test database)", () =
   let data: typeof import("@/lib/data");
 
   beforeAll(async () => {
-    assertDedicatedTestDatabase(testDatabaseUrl, process.env.DATABASE_URL);
+    assertIntegrationTestDatabase(
+      testDatabaseUrl,
+      process.env.DATABASE_URL,
+      process.env.E2E_DATABASE_URL,
+    );
     prisma = new PrismaClient({
       adapter: new PrismaPg({ connectionString: testDatabaseUrl as string }),
     });
@@ -295,6 +306,59 @@ describeWithDb("PostgreSQL data layer integrity (dedicated test database)", () =
   it("schema-only inquiry models exist and hold no seed rows", async () => {
     expect(await prisma.conciergeInquiry.count()).toBe(0);
     expect(await prisma.inquiryRateLimit.count()).toBe(0);
+  });
+
+  it("continues to refuse integration-owned databases from E2E bootstrap", async () => {
+    await expect(bootstrapE2ETestDatabase(prisma)).rejects.toThrow(
+      /not created by the E2E suite/,
+    );
+    expect(await prisma.destination.count()).toBe(4);
+    expect(await prisma.journey.count()).toBe(6);
+    expect(await prisma.itineraryItem.count()).toBe(31);
+  });
+
+  it("refuses an E2E-owned database before integration writes", async () => {
+    const probeId = "e2e-owned-refusal-probe";
+    try {
+      await prisma.conciergeInquiry.create({
+        data: {
+          id: probeId,
+          name: "Ownership probe",
+          email: "e2e-owned-refusal@example.com",
+          message: "This sentinel must survive a refused integration bootstrap.",
+        },
+      });
+      await prisma.destination.update({
+        where: { id: "kyoto" },
+        data: { name: "E2E-owned sentinel" },
+      });
+      await prisma.$executeRawUnsafe(
+        `UPDATE "${TEST_BOOTSTRAP_MARKER_TABLE}" SET "suite" = '${E2E_TEST_SUITE}'`,
+      );
+
+      await expect(bootstrapTestDatabase(prisma)).rejects.toThrow(/aurel-integration/);
+
+      // These rows would be deleted or overwritten by the old count-only
+      // ownership check. They must remain byte-for-byte logically unchanged.
+      expect(
+        await prisma.conciergeInquiry.findUnique({ where: { id: probeId } }),
+      ).not.toBeNull();
+      expect(
+        (await prisma.destination.findUnique({ where: { id: "kyoto" } }))?.name,
+      ).toBe("E2E-owned sentinel");
+      expect(
+        await prisma.$queryRawUnsafe<{ suite: string }[]>(
+          `SELECT "suite" FROM "${TEST_BOOTSTRAP_MARKER_TABLE}"`,
+        ),
+      ).toEqual([{ suite: E2E_TEST_SUITE }]);
+    } finally {
+      // Restore only this test's probe and the dedicated suite-owned state.
+      await prisma.$executeRawUnsafe(
+        `UPDATE "${TEST_BOOTSTRAP_MARKER_TABLE}" SET "suite" = '${INTEGRATION_TEST_SUITE}'`,
+      );
+      await prisma.conciergeInquiry.deleteMany({ where: { id: probeId } });
+      await resetCanonicalData(prisma);
+    }
   });
 
   it("refuses to bootstrap a foreign database and leaves it completely untouched", async () => {

@@ -9,14 +9,11 @@ export interface NavLink {
   href: string;
 }
 
-/**
- * Functional public routes for Destinations (M2) and Planner (M3);
- * Concierge (M4) stays an honest homepage preview anchor.
- */
+/** Functional public routes shared by desktop and mobile navigation. */
 export const canonicalNavLinks: readonly NavLink[] = [
   { label: "Destinations", href: "/destinations" },
   { label: "Planner", href: "/planner" },
-  { label: "Concierge", href: "/#concierge-preview" },
+  { label: "Concierge", href: "/concierge" },
 ] as const;
 
 interface SiteHeaderProps {
@@ -208,8 +205,8 @@ export function SiteHeader({
                 ))}
               </nav>
               <p className="mt-6 text-[12px] leading-relaxed text-ivory/65">
-                Explore destinations, compose a journey in the planner, or read about the
-                concierge on the homepage.
+                Explore destinations, compose a journey in the planner, or open the demo
+                concierge inquiry form.
               </p>
             </div>
           </div>

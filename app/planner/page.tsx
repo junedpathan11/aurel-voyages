@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Planner } from "@/components/planner";
 import { SiteHeader } from "@/components/site-header";
 import { getDestinations } from "@/lib/data";
+import { socialMetadata } from "@/lib/seo";
 
 export const revalidate = 3600;
 
@@ -9,6 +10,13 @@ export const metadata: Metadata = {
   title: "Plan your journey",
   description:
     "Compose a private journey around Kyoto, Rajasthan, the Amalfi Coast and Cape Town, with your itinerary saved in this browser.",
+  ...socialMetadata({
+    title: "Plan your journey — Aurel Voyages",
+    description:
+      "Compose a private journey around Kyoto, Rajasthan, the Amalfi Coast and Cape Town, with your itinerary saved in this browser.",
+    path: "/planner",
+  }),
+  robots: { index: true, follow: true },
 };
 
 /**
@@ -32,7 +40,7 @@ export default async function PlannerPage() {
           <div className="mx-auto max-w-[1280px] px-5 pt-6 md:px-8 lg:px-16">
             <p className="rounded-[4px] border border-gold-text/40 bg-sand px-4 py-3 text-[14px] leading-relaxed text-charcoal">
               Interactive journey planning requires JavaScript. You can still explore our
-              destinations and concierge preview using the navigation above.
+              destinations and the demo concierge form using the navigation above.
             </p>
           </div>
         </noscript>

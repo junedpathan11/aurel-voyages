@@ -6,17 +6,18 @@
   "engines": {
     "node": ">=22.12.0 <23"
   },
-  "description": "Aurel Voyages — private journeys (M1 design foundation; M2 data layer and public pages; M3 discovery and planner)",
+  "description": "Aurel Voyages — private journeys (M1–M3 public experience; M4 demo concierge, SEO and performance)",
   "scripts": {
     "dev": "next dev -H 0.0.0.0",
     "build": "prisma generate && next build",
+    "build:e2e": "node --import tsx tests/e2e/build.ts",
     "start": "next start -H 0.0.0.0",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:unit": "vitest run tests/unit",
     "test:e2e": "playwright test",
-    "test:e2e:evidence": "playwright test tests/e2e/visual.spec.ts tests/e2e/evidence-m2.spec.ts tests/e2e/evidence-m3.spec.ts",
+    "test:e2e:evidence": "playwright test tests/e2e/visual.spec.ts tests/e2e/evidence-m2.spec.ts tests/e2e/evidence-m3.spec.ts tests/e2e/evidence-m4.spec.ts",
     "db:generate": "prisma generate",
     "db:migrate:deploy": "prisma migrate deploy",
     "db:seed": "prisma generate && prisma db seed",
@@ -32,7 +33,8 @@
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "server-only": "0.0.1",
-    "sharp": "0.35.6"
+    "sharp": "0.35.6",
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",

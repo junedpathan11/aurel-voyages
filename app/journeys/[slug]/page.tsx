@@ -6,7 +6,9 @@ import { ButtonLink } from "@/components/button";
 import { Gallery } from "@/components/gallery";
 import { PageHero } from "@/components/page-hero";
 import { Reveal } from "@/components/reveal";
+import { StructuredData } from "@/components/structured-data";
 import { getJourneyBySlug, getJourneySlugs, journeyMetadataLabel } from "@/lib/data";
+import { absoluteSiteUrl, socialMetadata } from "@/lib/seo";
 
 export const revalidate = 3600;
 
@@ -26,11 +28,14 @@ export async function generateMetadata({ params }: JourneyPageProps): Promise<Me
   return {
     title: journey.title,
     description: journey.summary,
-    openGraph: {
+    ...socialMetadata({
       title: `${journey.title} — Aurel Voyages`,
       description: journey.summary,
-      images: [{ url: journey.image, alt: journey.imageAlt }],
-    },
+      path: `/journeys/${journey.slug}`,
+      image: journey.image,
+      imageAlt: journey.imageAlt,
+    }),
+    robots: { index: true, follow: true },
   };
 }
 
@@ -38,8 +43,8 @@ export async function generateMetadata({ params }: JourneyPageProps): Promise<Me
  * Journey detail (M2): cinematic hero with canonical title/metadata,
  * editorial overview, accessible gallery where approved imagery supports
  * it, and the ordered day-by-day itinerary — all server-rendered from
- * PostgreSQL. The concierge section is an honest preview: no inquiry is
- * submitted from this page (the form arrives in M4).
+ * PostgreSQL. The concierge section links to the real M4 form; no inquiry is
+ * submitted from this page.
  */
 export default async function JourneyDetailPage({ params }: JourneyPageProps) {
   const { slug } = await params;
@@ -48,9 +53,36 @@ export default async function JourneyDetailPage({ params }: JourneyPageProps) {
 
   const destination = journey.destination;
   const metadataLabel = journeyMetadataLabel(journey);
+  const structuredData = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Trip",
+        name: journey.title,
+        description: journey.summary,
+        url: absoluteSiteUrl(`/journeys/${journey.slug}`),
+        image: absoluteSiteUrl(journey.image),
+        destination: {
+          "@type": "Place",
+          name: `${destination.name}, ${destination.country}`,
+          url: absoluteSiteUrl(`/destinations/${destination.slug}`),
+        },
+        itinerary: {
+          "@type": "ItemList",
+          itemListElement: journey.itinerary.map((day) => ({
+            "@type": "ListItem",
+            position: day.dayNumber,
+            name: `Day ${day.dayNumber}: ${day.title}`,
+            description: day.description,
+          })),
+        },
+      },
+    ],
+  };
 
   return (
     <main>
+      <StructuredData data={structuredData} />
       <PageHero image={journey.image} imageAlt={journey.imageAlt} activeHref="/destinations">
         <Breadcrumbs
           items={[
@@ -204,24 +236,14 @@ export default async function JourneyDetailPage({ params }: JourneyPageProps) {
             A journey shaped <em className="font-normal italic">around you.</em>
           </h2>
           <p className="mt-5 max-w-[62ch] text-[14px] leading-relaxed text-ivory/75">
-            This preview sends nothing: no message is submitted, and no availability, pricing or
-            booking is implied for {journey.title}. Our concierge service is being prepared, so
-            in the meantime, explore the{" "}
-            <Link
-              href={`/destinations/${destination.slug}`}
-              className="underline decoration-champagne underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4"
-            >
-              {destination.name} destination page
-            </Link>{" "}
-            or return to the{" "}
-            <Link
-              href="/#concierge-preview"
-              className="underline decoration-champagne underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4"
-            >
-              homepage concierge preview
-            </Link>
-            .
+            Share a demo inquiry for {journey.title} to be saved for review. This does not send
+            an email, confirm availability or a booking, or promise a concierge response.
           </p>
+          <div className="mt-8">
+            <ButtonLink href="/concierge" variant="champagne" arrow>
+              Request this journey
+            </ButtonLink>
+          </div>
         </div>
       </section>
     </main>

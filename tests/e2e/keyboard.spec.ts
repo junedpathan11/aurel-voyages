@@ -1,8 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { expectViewportBounds, mobileMenuPanel, mobileMenuSummary } from "./helpers";
 
-const baseURL = "http://127.0.0.1:3000";
-
 /** Snapshot of the currently focused element, for real Tab-traversal tests. */
 async function focusedSnapshot(page: Page) {
   return page.evaluate(() => {
@@ -194,7 +192,7 @@ test("homepage destination cards are each reached exactly once by Tab with visib
   expect(firstCardGeometry?.violations).toEqual([]);
 });
 
-test("mobile disclosure reaches destinations and homepage anchors from a detail page", async (
+test("mobile disclosure reaches destinations and the concierge route from a detail page", async (
   { page },
   testInfo,
 ) => {
@@ -218,7 +216,7 @@ test("mobile disclosure reaches destinations and homepage anchors from a detail 
   );
   expect(hrefs).toContain("/destinations");
   expect(hrefs).toContain("/planner");
-  expect(hrefs).toContain("/#concierge-preview");
+  expect(hrefs).toContain("/concierge");
 
   // Keyboard path: Tab from the summary lands on the first panel link.
   await page.keyboard.press("Tab");
@@ -230,14 +228,14 @@ test("mobile disclosure reaches destinations and homepage anchors from a detail 
   expect(await details.getAttribute("open")).toBeNull();
   await expect(panel).toBeHidden();
 
-  // Cross-page anchor: Concierge takes the visitor to the homepage preview,
-  // closes the drawer, and transfers focus to the target section.
+  // Cross-page concierge route: the drawer closes and the real form loads.
   await summary.click();
   await expect(panel).toBeVisible();
-  await panel.locator('a[href="/#concierge-preview"]').click();
-  await page.waitForURL(/#concierge-preview$/);
+  await panel.locator('a[href="/concierge"]').click();
+  await page.waitForURL(/\/concierge$/);
   expect(await page.locator("details").first().getAttribute("open")).toBeNull();
-  await expect(page.locator("#concierge-preview")).toBeFocused();
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("A journey shaped");
+  await expect(page.locator("[data-concierge-form]")).toBeVisible();
   await expectViewportBounds(page);
 
   // Destinations from a detail page reaches the listing route.
@@ -248,7 +246,7 @@ test("mobile disclosure reaches destinations and homepage anchors from a detail 
   await expect(page.getByRole("heading", { level: 1 })).toContainText(/Where to,\s*slowly\?/);
 });
 
-test("no-JS mobile disclosure on a detail page stays in flow and reaches homepage anchors", async (
+test("no-JS mobile disclosure on a detail page stays in flow and reaches the concierge route", async (
   { browser },
   testInfo,
 ) => {
@@ -261,27 +259,26 @@ test("no-JS mobile disclosure on a detail page stays in flow and reaches homepag
 
   try {
     const page = await context.newPage();
-    await page.goto(`${baseURL}/destinations/kyoto`);
+    await page.goto("/destinations/kyoto");
     const panel = page.locator(mobileMenuPanel);
     const summary = page.locator(mobileMenuSummary);
     await summary.click();
     await expect(panel).toBeVisible();
     await expect(panel).toHaveCSS("position", "static");
 
-    await panel.locator('a[href="/#concierge-preview"]').click();
-    await page.waitForURL(/#concierge-preview$/, { waitUntil: "domcontentloaded" });
-    const target = page.locator("#concierge-preview");
-    await expect(target).toBeFocused();
-    // Cross-page navigation loads the homepage fresh, so its disclosure
-    // starts closed; reopening proves the no-JS in-flow fallback applies
-    // here too and nothing overlays the anchor target.
+    await panel.locator('a[href="/concierge"]').click();
+    await page.waitForURL(/\/concierge$/, { waitUntil: "domcontentloaded" });
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("A journey shaped");
+    await expect(page.locator("[data-concierge-form]")).toBeVisible();
     await expect(panel).toBeHidden();
+
+    // The new route retains the same no-JS in-flow disclosure fallback.
     await summary.click();
     await expect(panel).toBeVisible();
     await expect(panel).toHaveCSS("position", "static");
 
     // Destinations route also works without JS from a detail page.
-    await page.goto(`${baseURL}/destinations/kyoto`, { waitUntil: "domcontentloaded" });
+    await page.goto("/destinations/kyoto", { waitUntil: "domcontentloaded" });
     await page.locator(mobileMenuSummary).click();
     await page.locator(`${mobileMenuPanel} a[href="/destinations"]`).click();
     await page.waitForURL("**/destinations", { waitUntil: "domcontentloaded" });
