@@ -1,7 +1,8 @@
 import Image from "next/image";
 import { ButtonLink } from "@/components/button";
 import { Reveal } from "@/components/reveal";
-import { journeyMetadataLabel, type JourneySummary } from "@/lib/data";
+import type { JourneySummary } from "@/lib/data";
+import { journeyMetadataLabel } from "@/lib/journey-labels";
 
 export function FeaturedJourney({ journey }: { journey: JourneySummary }) {
   return (

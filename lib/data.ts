@@ -2,6 +2,16 @@ import "server-only";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "@/generated/prisma/client";
 import type { GalleryImage, JourneyStyle, Region } from "@/lib/content";
+import {
+  parseEditorialHighlights,
+  parseIllustrativeStays,
+  parseJourneyCharacteristics,
+  parseTravelSeasons,
+  type EditorialHighlight,
+  type IllustrativeStay,
+  type JourneyCharacteristic,
+  type TravelSeason,
+} from "@/lib/editorial";
 
 /**
  * Server-only Prisma data access for public pages (M2).
@@ -50,7 +60,18 @@ export interface DestinationDetail extends DestinationSummary {
   description: string;
   secondaryImage: string | null;
   secondaryImageAlt: string | null;
+  travelSeasons: TravelSeason[];
+  highlights: EditorialHighlight[];
+  signatureExperiences: EditorialHighlight[];
   journeys: JourneySummary[];
+}
+
+/** Journey card data for the `/journeys` collection, with its destination. */
+export interface JourneyCollectionItem extends JourneySummary {
+  destinationName: string;
+  destinationSlug: string;
+  destinationCountry: string;
+  destinationRegion: Region;
 }
 
 /**
@@ -75,6 +96,8 @@ export interface ItineraryDay {
 export interface JourneyDetail extends JourneySummary {
   overview: string;
   galleryImages: GalleryImage[];
+  characteristics: JourneyCharacteristic[];
+  illustrativeStays: IllustrativeStay[];
   itinerary: ItineraryDay[];
   destination: DestinationSummary;
 }
@@ -157,17 +180,7 @@ function toJourneySummary(row: JourneyRow): JourneySummary {
   };
 }
 
-/**
- * Canonical journey metadata line. The featured journey always uses its
- * stored exact metadata string ("7 days · 6 nights · Private villa · Small
- * group"); every other journey derives "N days · M nights · Style".
- */
-export function journeyMetadataLabel(journey: JourneySummary): string {
-  if (journey.featured && journey.featuredMetadata) {
-    return journey.featuredMetadata;
-  }
-  return `${journey.durationDays} days · ${journey.nights} nights · ${journey.style}`;
-}
+export { journeyMetadataLabel } from "@/lib/journey-labels";
 
 export async function getDestinations(): Promise<DestinationSummary[]> {
   const rows = await prisma.destination.findMany({
@@ -220,6 +233,9 @@ export async function getDestinationBySlug(slug: string): Promise<DestinationDet
     description: row.description,
     secondaryImage: row.secondaryImage,
     secondaryImageAlt: row.secondaryImageAlt,
+    travelSeasons: parseTravelSeasons(row.travelSeasons),
+    highlights: parseEditorialHighlights(row.highlights),
+    signatureExperiences: parseEditorialHighlights(row.signatureExperiences),
     journeys: row.journeys.map(toJourneySummary),
   };
 }
@@ -241,6 +257,24 @@ export async function getFeaturedJourney(): Promise<JourneySummary> {
     throw new Error("Canonical featured journey is missing from the database; run the seed.");
   }
   return toJourneySummary(row);
+}
+
+/**
+ * Every canonical journey in sort order, with its destination. Used only by
+ * the `/journeys` collection; filtering is deliberately absent in M4.5A.
+ */
+export async function getJourneys(): Promise<JourneyCollectionItem[]> {
+  const rows = await prisma.journey.findMany({
+    include: { destination: { select: { name: true, slug: true, country: true, region: true } } },
+    orderBy: [{ sortOrder: "asc" }],
+  });
+  return rows.map((row) => ({
+    ...toJourneySummary(row),
+    destinationName: row.destination.name,
+    destinationSlug: row.destination.slug,
+    destinationCountry: row.destination.country,
+    destinationRegion: row.destination.region,
+  }));
 }
 
 export async function getJourneySlugs(): Promise<string[]> {
@@ -284,6 +318,8 @@ export async function getJourneyBySlug(slug: string): Promise<JourneyDetail | nu
     ...summary,
     overview: row.overview,
     galleryImages: toGalleryImages(row.galleryImages),
+    characteristics: parseJourneyCharacteristics(row.characteristics),
+    illustrativeStays: parseIllustrativeStays(row.illustrativeStays),
     itinerary: row.itineraryItems.map((item) => ({
       dayNumber: item.dayNumber,
       title: item.title,

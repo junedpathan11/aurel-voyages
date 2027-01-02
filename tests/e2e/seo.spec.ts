@@ -65,7 +65,8 @@ test("sitemap and robots expose only public canonical routes", async ({ request 
   expect(sitemapResponse.status()).toBe(200);
   const sitemap = await sitemapResponse.text();
   const locations = Array.from(sitemap.matchAll(/<loc>(.*?)<\/loc>/g), (match) => match[1]);
-  expect(locations).toHaveLength(14);
+  expect(locations).toHaveLength(15);
+  expect(locations.some((url) => new URL(url!).pathname === "/journeys")).toBe(true);
   expect(locations.some((url) => new URL(url!).pathname === "/concierge")).toBe(true);
   expect(locations.some((url) => new URL(url!).pathname === "/planner")).toBe(true);
   expect(locations.filter((url) => new URL(url!).pathname.startsWith("/journeys/"))).toHaveLength(6);

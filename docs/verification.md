@@ -504,3 +504,73 @@ The visual tests regenerated the captures after the final layout, scrim, navigat
 - Automated axe checks and the scripted keyboard/no-JS/contrast/reduced-motion checks do not replace an independent manual accessibility review.
 - Final correction-candidate review remains pending. The completed M1 visual/content and seven-JPEG review is not represented as a merge approval, and the separate font-review status remains recorded.
 - No production video playback, M2–M5 routes, database, planner, concierge API, CI workflow, or deployment configuration was added. No discretionary GitHub Actions run was triggered.
+
+## M4.5A record — premium visuals and content (2027-01-02)
+
+**Baseline:** `67774ea2e79ac1a8056868bbfe05b045d20041eb` (main). **Branch:** `arena/c9d11ba5-aurel-voyages` (the session branch; not renamed). **PR:** #5, open for independent review; **not merged**. The first M4.5A commit is `e63456f`; the review-round-1 correction is `5ccd10c`; this review-round-2 correction follows it on the same branch.
+
+### Actual results (this sandbox, Chromium only)
+
+| Check | Result |
+|---|---|
+| Locked install | `npm ci` succeeded on the baseline. Dev-only RTL/jsdom packages added with exact pins (`@testing-library/react` 16.3.0, `@testing-library/dom` 10.4.0, `jsdom` 26.1.0). |
+| Typecheck (`npx tsc --noEmit`) | Pass (final code) |
+| ESLint (`npx eslint .`) | Pass (final code) |
+| Vitest (unit, component, PostgreSQL integration) | **Final: 24 files, 202 tests passed.** Includes `tests/components/*` RTL tests, `tests/unit/day-ranges.test.ts`, `tests/unit/migration-allowlist.test.ts`, and integration `database.test.ts`, `inquiries.test.ts` and `editorial-content.test.ts` (integration ran against the dedicated `aurel_test` database, not skipped). Superseded earlier counts: 22 files / 188 (round 0), 23 files / 191 (round 1). |
+| Production build (`npm run build:e2e`: prepares the dedicated E2E DB, then `npm run build`) | Pass; `/journeys` and detail routes generated |
+| Playwright (full suite, `/tmp/run-e2e.sh`, Chromium desktop and mobile, fresh `aurel_e2e_test`, `build:e2e` first) | **Final: 191 passed, 29 skipped, 0 failed, exit 0** (log `/tmp/e2e-r3-final.log`). The 29 skips are project-specific `test.skip` guards (mobile-only or desktop-only audits; includes 2 in `journeys.spec.ts`). Superseded: 179 / 27 / 0 from round 0. |
+| Rendered contrast (`tests/e2e/contrast.spec.ts`) | Pass on desktop and mobile in the final run, with the assertions unchanged. Review round 2 changed the mobile detail-hero scrim (lighter vertical stops) and removed the mobile-only text wash. Earlier lightened attempts failed (Amalfi label 3.54:1, Kyoto label 4.35:1) and were reverted; the desktop text-side wash was restored after a 4.31:1 Kyoto label failure. |
+| Accessibility, keyboard, reduced motion, responsive | Covered by the full Playwright pass above |
+| `prisma migrate deploy` | **Not executed.** The Prisma schema engine cannot be downloaded in this sandbox; `PRISMA_SCHEMA_ENGINE_BINARY=/bin/true` was used for client generation only. The additive SQL is applied by the integration bootstrap through `$executeRawUnsafe` (empty database: all migrations; owned database: the allowlisted plan only). That is **not** a `migrate deploy` result. |
+
+### Review round 2 (correction commit on PR #5)
+
+Independent review findings addressed, with assertions kept:
+
+1. **Mobile detail-hero visibility and contrast.** The mobile-only text wash was removed and the mobile `.hero-scrim` stops were lightened (0.96/0.88/0.54/0.84 → 0.94/0.80/0.40/0.78). Rendered AA contrast on mobile and desktop still passes for every canonical detail page.
+2. **Rajasthan hidden behind the mobile text panel.** The collection and destinations cards are portrait on mobile (`aspect-[4/5]`) and revert to the landscape frame from `md` up. Before/after evidence is in `evidence/m45a-review/`.
+3. **`/journeys` regression coverage.** New `tests/e2e/journeys.spec.ts`: exactly six cards with correct `/journeys/[slug]` links and detail-page resolution; canonical, `og:url`, Twitter card and indexable robots; ItemList with six ordered `Trip` items; keyboard Tab and Shift+Tab across cards; axe WCAG 2.2 A/AA; bounds at 360/390/768/1024/1440; no-JS rendering of all six cards. Desktop and mobile screenshots: `evidence/m45a-review/desktop-journeys.png`, `evidence/m45a-review/mobile-journeys.png`.
+4. **Editorial persistence.** New `tests/integration/editorial-content.test.ts` (PostgreSQL, 6 tests): raw JSONB for all four destinations and six journeys equals the authored records; the data layer returns every record with no parser drops; illustrative stays contain no prices, availability or guarantees.
+5. **Owned-database migration allowlist hardened.** The prefix-only check is replaced. Each reviewed migration is pinned by SHA-256 of its exact bytes (`cd0d2d67…c212c1d`). Every statement must match the full anchored grammar (`ALTER TABLE "Destination|Journey" ADD COLUMN IF NOT EXISTS "<col>" JSONB NOT NULL DEFAULT '[]'`), with no trailing text. Validation runs for the whole plan before the first `$executeRawUnsafe`. Unit tests (`tests/unit/migration-allowlist.test.ts`) cover: the committed set plans exactly 5 statements; an unreviewed folder is refused; an allowed prefix followed by `DROP COLUMN` is refused both when the file changed and when it was re-pinned; a trailing clause in one statement is refused; a rejected replay calls `$executeRawUnsafe` zero times. Reciprocal ownership guards (integration-owned DB refused by E2E bootstrap, and E2E-owned DB refused by integration) are unchanged and still covered by `database.test.ts`.
+6. **Copy and records.** The How It Works, editorial-source and attribution wording was re-checked. Loading boundaries are described as removed and **not implemented**.
+
+Regenerated evidence (mobile only; desktop evidence is byte-identical to the committed files): `mobile-collection.png`, `mobile-destination-amalfi-coast(.full).png`, `mobile-detail-menu-open.png`, `mobile-full.png`, `mobile-hero.png`, `mobile-home.png`, `mobile-menu.png`, `mobile-journey-amalfi-at-your-own-pace(.full).png`, `m3-mobile-destinations-default-full.png`. Before copies: `evidence/m45a-review/before/`. After copies: `evidence/m45a-review/after-*.png`.
+
+### Failures found and fixed during the run (not weakened)
+
+0. Review round 2 only: the new `/journeys` spec asserted no robots meta tag; the page intentionally sets `index, follow`. The assertion now checks that indexing is allowed. The first integration typecheck failed on a mock type; the bootstrap parameter is now a minimal `$executeRawUnsafe` signature.
+
+1. Lightened scrims failed rendered-contrast tests → scrims restored to `main`.
+2. Footer credit line showed internal review wording → displayed as "Voluntary credit provided."; the test now checks the credit wording, not the review sentence.
+3. Loading boundaries on `/journeys/[slug]` and `/destinations/[slug]` caused a 200 status for unknown slugs and blocked no-JS content (the suspense fallback does not resolve without JS). These routes are statically generated, so the boundaries were removed along with `components/route-loading.tsx`.
+4. Mobile drawer and desktop nav assertions predated the new Journeys link → updated to four links.
+5. Concierge band gained a second CTA ("Browse journeys") → focus-order test now checks it.
+6. Owned-database reuse path now re-applies the additive migration and runs the non-destructive canonical upsert → unit test updated to assert only additive `ADD COLUMN IF NOT EXISTS` statements and one seed call.
+
+### Earlier interrupted runs
+
+The first baseline run on the pre-edit tree was interrupted by the operator (exit 143) after 101 passed and 12 failed. The 12 were chromium-mobile 45 s timeouts, which a stale dev server from an earlier run most likely caused. Those runs are not cited as results.
+
+### Not done in M4.5A
+
+- **No new photographs.** No candidate could be verified: Wikimedia Commons, the Unsplash licence page and Wikipedia could not be fetched. See `docs/image-attributions.md`.
+- **Seasonal and factual copy is not verified against official sources.** Sources are listed in `docs/editorial-sources.md` with a release gate.
+- **`/journeys` evidence** is in `evidence/m45a-review/` (desktop and mobile). Desktop homepage/detail evidence from the first M4.5A commit was not regenerated in round 2 because those layouts were unchanged.
+- **Plain `npm run build`** needs a migrated database because `generateStaticParams` queries PostgreSQL. This is pre-existing. `build:e2e` prepares the database and was used for the verified build.
+- **Canonical counts** remain 4 destinations, 6 journeys and 31 itinerary items (`EXPECTED_SEED_COUNTS`, verified by integration tests).
+
+### Release requirements carried forward
+
+- Before public release: verify every row in `docs/editorial-sources.md` against its official source.
+- Before any new photo: fetched licence, creator, attribution and modification records.
+- Before deployment: `prisma migrate deploy` must run successfully against a real database, and the HTTPS `NEXT_PUBLIC_SITE_URL` gate applies.
+- **Photographs and editorial facts.** Unchanged in round 2: no new photographs; seasonal and factual copy remains unverified against official sources.
+- **Browsers.** Chromium only. WebKit and Firefox were not run.
+
+### M5 release gates (explicit, not done)
+
+1. Verify every editorial claim in `docs/editorial-sources.md` against its official source and record the result there.
+2. Run `prisma migrate deploy` successfully against a real database. It has not run in this sandbox.
+3. Fetch licence, creator, attribution and modification records before any new photograph is added.
+4. Set a public HTTPS `NEXT_PUBLIC_SITE_URL` before deployment.
+

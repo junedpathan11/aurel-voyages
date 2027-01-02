@@ -7,7 +7,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     getDestinationSlugs(),
     getJourneySlugs(),
   ]);
-  const staticPaths = ["/", "/destinations", "/planner", "/concierge"];
+  const staticPaths = ["/", "/destinations", "/journeys", "/planner", "/concierge"];
   return [
     ...staticPaths.map((path) => ({ url: absoluteSiteUrl(path) })),
     ...destinationSlugs.map((slug) => ({

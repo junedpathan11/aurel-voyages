@@ -78,7 +78,9 @@ test("photography scrims preserve small-text contrast", async ({ page }) => {
   // allowing the background beneath every small-text region to be measured.
   await page.addStyleTag({
     content:
-      "[data-destination-card] .absolute.inset-x-0.bottom-0 { visibility: hidden !important; }",
+      // Hide only the text, so the solid text panel remains the measured
+      // background beneath every label (M4.5A destination-card panel).
+      "[data-destination-card] .absolute.inset-x-0.bottom-0 p, [data-destination-card] .absolute.inset-x-0.bottom-0 h2, [data-destination-card] .absolute.inset-x-0.bottom-0 h3 { visibility: hidden !important; }",
   });
 
   for (const id of ["kyoto", "rajasthan", "amalfi-coast", "cape-town"]) {
@@ -331,11 +333,12 @@ test("detail hero scrims preserve AA contrast on every canonical detail page", a
     expect(byKind("hero-text").length, `${route} hero paragraphs`).toBeGreaterThanOrEqual(2);
 
     if (isDesktop) {
-      // All three desktop primary links, by label, measured individually.
+      // All four desktop primary links (Journeys added in M4.5A), by label,
+      // measured individually.
       expect(
         byKind("primary-link").map((region) => region.text),
         `${route} desktop primary link coverage`,
-      ).toEqual(["Destinations", "Planner", "Concierge"]);
+      ).toEqual(["Destinations", "Journeys", "Planner", "Concierge"]);
       expect(byKind("mobile-nav-icon"), `${route} mobile icon hidden on desktop`).toHaveLength(0);
     } else {
       // Mobile project: desktop nav is not rendered; the visible mobile

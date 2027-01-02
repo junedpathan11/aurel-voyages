@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { FeaturedJourney } from "@/components/featured-journey";
 import { Hero } from "@/components/hero";
 import { JourneyCollection } from "@/components/journey-collection";
-import { PreviewSections } from "@/components/preview-sections";
+import { HowItWorks } from "@/components/how-it-works";
+import { ConciergeBand, PlannerPreview } from "@/components/preview-sections";
 import { StructuredData } from "@/components/structured-data";
 import { getDestinations, getFeaturedJourney } from "@/lib/data";
 import { absoluteSiteUrl, socialMetadata } from "@/lib/seo";
@@ -20,10 +21,9 @@ export const metadata: Metadata = {
 };
 
 /**
- * Homepage (M2): cinematic hero retained from M1; destination collection and
- * featured journey are server-rendered from PostgreSQL via `lib/data.ts`.
- * The planner is a functional M3 route; the preserved concierge preview
- * links to the real M4 inquiry form.
+ * Homepage: cinematic hero, destination collection, How It Works, featured
+ * journey, a visual planner preview and a concierge call to action. Destination
+ * and journey content is server-rendered from PostgreSQL via `lib/data.ts`.
  */
 export const revalidate = 3600;
 
@@ -66,8 +66,10 @@ export default async function HomePage() {
       <StructuredData data={structuredData} />
       <Hero />
       <JourneyCollection destinations={destinations} />
+      <HowItWorks />
       <FeaturedJourney journey={featuredJourney} />
-      <PreviewSections />
+      <PlannerPreview destinations={destinations} />
+      <ConciergeBand />
     </main>
   );
 }

@@ -49,6 +49,9 @@ model Destination {
   imageAlt         String
   secondaryImage   String?
   secondaryImageAlt String?
+  travelSeasons    Json     @default("[]")
+  highlights       Json     @default("[]")
+  signatureExperiences Json @default("[]")
   sortOrder        Int      @default(0)
   journeys         Journey[]
   createdAt        DateTime @default(now())
@@ -74,6 +77,8 @@ model Journey {
   image            String
   imageAlt         String
   galleryImages    Json            @default("[]")
+  characteristics  Json            @default("[]")
+  illustrativeStays Json           @default("[]")
   sortOrder        Int             @default(0)
   itineraryItems   ItineraryItem[]
   createdAt        DateTime        @default(now())

@@ -37,7 +37,7 @@ const unsplashLicense = {
   licenseUrl: "https://unsplash.com/license",
   licenseReviewedAt: "2026-12-31",
   licenseStatus: "unsplash-license-source-review-approved" as const,
-  requiredAttribution: "Voluntary credit provided; independent source/license review approved.",
+  requiredAttribution: "Voluntary credit provided.",
   modificationPermitted: true,
   status: "implementation-verified" as const,
   approvalStatus: "independent-review-approved" as const,

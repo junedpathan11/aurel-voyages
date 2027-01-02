@@ -2,12 +2,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Breadcrumbs } from "@/components/breadcrumbs";
+import { JourneyCharacteristicRows, JourneyIllustrativeStays } from "@/components/editorial-sections";
 import { ButtonLink } from "@/components/button";
 import { Gallery } from "@/components/gallery";
 import { PageHero } from "@/components/page-hero";
 import { Reveal } from "@/components/reveal";
 import { StructuredData } from "@/components/structured-data";
-import { getJourneyBySlug, getJourneySlugs, journeyMetadataLabel } from "@/lib/data";
+import { getJourneyBySlug, getJourneySlugs } from "@/lib/data";
+import { journeyMetadataLabel } from "@/lib/journey-labels";
 import { absoluteSiteUrl, socialMetadata } from "@/lib/seo";
 
 export const revalidate = 3600;
@@ -156,6 +158,7 @@ export default async function JourneyDetailPage({ params }: JourneyPageProps) {
                 <dt className="text-[12px] uppercase tracking-[0.16em] text-muted">Style</dt>
                 <dd className="mt-1 font-medium text-charcoal">{journey.style}</dd>
               </div>
+              <JourneyCharacteristicRows journey={journey} />
               <div>
                 <dt className="text-[12px] uppercase tracking-[0.16em] text-muted">Destination</dt>
                 <dd className="mt-1 font-medium text-charcoal">
@@ -187,6 +190,8 @@ export default async function JourneyDetailPage({ params }: JourneyPageProps) {
           </div>
         </div>
       </section>
+
+      <JourneyIllustrativeStays journey={journey} />
 
       <section aria-labelledby="itinerary-heading" className="bg-sand py-16 md:py-24">
         <div className="mx-auto max-w-[1280px] px-5 md:px-8 lg:px-16">

@@ -12,6 +12,7 @@ export interface NavLink {
 /** Functional public routes shared by desktop and mobile navigation. */
 export const canonicalNavLinks: readonly NavLink[] = [
   { label: "Destinations", href: "/destinations" },
+  { label: "Journeys", href: "/journeys" },
   { label: "Planner", href: "/planner" },
   { label: "Concierge", href: "/concierge" },
 ] as const;
