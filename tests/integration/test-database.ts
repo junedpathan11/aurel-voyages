@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { parse as parsePgConnectionString } from "pg-connection-string";
 import type { PrismaClient } from "@/generated/prisma/client";
@@ -295,20 +295,40 @@ async function listPublicRelations(prisma: PrismaClient): Promise<string[]> {
   return rows.map((row) => row.relname);
 }
 
-async function applyMigrationSql(prisma: PrismaClient): Promise<void> {
-  const migrationPath = join(
-    process.cwd(),
-    "prisma/migrations/20261231120000_init/migration.sql",
+export const INITIAL_MIGRATION_FOLDER = "20261231120000_init";
+
+/** Committed migration folders in lexical (timestamp) order. */
+export function listCommittedMigrationFolders(migrationsRoot = join(process.cwd(), "prisma/migrations")): string[] {
+  return readdirSync(migrationsRoot, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => entry.name)
+    .sort();
+}
+
+/**
+ * Apply committed migration SQL. Empty databases receive every migration in
+ * order (`includeInitial: true`). Owned databases receive only the later,
+ * idempotent additive migrations; the initial CREATE TABLE statements are
+ * never replayed against existing tables.
+ */
+async function applyMigrationSql(
+  prisma: PrismaClient,
+  options: { includeInitial: boolean },
+): Promise<void> {
+  const folders = listCommittedMigrationFolders().filter(
+    (folder) => options.includeInitial || folder !== INITIAL_MIGRATION_FOLDER,
   );
-  const sql = readFileSync(migrationPath, "utf8");
-  // The committed migration contains no semicolons inside string literals,
-  // so splitting on statement terminators is safe here.
-  const statements = sql
-    .split(/;\s*\n/)
-    .map((statement) => statement.trim())
-    .filter((statement) => statement.length > 0);
-  for (const statement of statements) {
-    await prisma.$executeRawUnsafe(statement);
+  for (const folder of folders) {
+    const sql = readFileSync(join(process.cwd(), "prisma/migrations", folder, "migration.sql"), "utf8");
+    // Committed migrations contain no semicolons inside string literals, so
+    // splitting on statement terminators is safe here.
+    const statements = sql
+      .split(/;\s*\n/)
+      .map((statement) => statement.trim())
+      .filter((statement) => statement.length > 0);
+    for (const statement of statements) {
+      await prisma.$executeRawUnsafe(statement);
+    }
   }
 }
 
@@ -351,13 +371,17 @@ export async function bootstrapTestDatabase(
     }
     // This is deliberately after the exact suite-marker check: an E2E-owned
     // or otherwise unrecognized marker must refuse before any delete/reseed.
+    // Later additive migrations are idempotent (ADD COLUMN IF NOT EXISTS) and
+    // never drop or rewrite rows; the canonical upsert then restores editorial
+    // columns for the reused canonical rows.
+    await applyMigrationSql(prisma, { includeInitial: false });
     await clearSuiteOwnedRows(prisma);
     await seedCanonicalData(prisma);
     return "reused-owned";
   }
 
   // Empty: this run creates every object that will exist afterwards.
-  await applyMigrationSql(prisma);
+  await applyMigrationSql(prisma, { includeInitial: true });
   await prisma.$executeRawUnsafe(
     `CREATE TABLE "${TEST_BOOTSTRAP_MARKER_TABLE}" ("singleton" boolean PRIMARY KEY, "bootstrapped_at" timestamptz NOT NULL DEFAULT now(), "suite" text NOT NULL)`,
   );
@@ -412,10 +436,14 @@ export async function bootstrapE2ETestDatabase(
   }
   if (state === "owned") {
     await assertE2EOwnershipMarker(prisma);
+    // Additive, idempotent columns only; the canonical upsert restores the
+    // editorial JSON for reused canonical rows without deleting anything.
+    await applyMigrationSql(prisma, { includeInitial: false });
+    await seedCanonicalData(prisma);
     return "reused-owned";
   }
 
-  await applyMigrationSql(prisma);
+  await applyMigrationSql(prisma, { includeInitial: true });
   await prisma.$executeRawUnsafe(
     `CREATE TABLE "${TEST_BOOTSTRAP_MARKER_TABLE}" ("singleton" boolean PRIMARY KEY, "bootstrapped_at" timestamptz NOT NULL DEFAULT now(), "suite" text NOT NULL)`,
   );

@@ -14,12 +14,12 @@ const palette = [
 ] as const;
 
 const motionPlan = [
-  { number: "01", title: "Cinematic hero", detail: "One finite 4.8s camera drift, implementation-checked static poster fallback; M1 JPEG review completed and production video deferred." },
+  { number: "01", title: "Cinematic hero", detail: "Static poster image. Video and camera motion are deferred and are not used on the live site." },
   { number: "02", title: "Typography", detail: "Gentle staggered headline reveal with opacity and transform only." },
   { number: "03", title: "Scroll", detail: "Focus-safe editorial reveals; no hidden interactive descendants." },
   { number: "04", title: "Cards", detail: "Restrained image zoom on hover; smooth button and link transitions." },
-  { number: "05", title: "Journey details", detail: "Day-by-day storytelling and keyboard-accessible gallery — implemented in M2 from PostgreSQL." },
-  { number: "06", title: "Planner", detail: "Smooth stop reordering, accordions and animated summary (M3)." },
+  { number: "05", title: "Journey details", detail: "Day-by-day storytelling and a keyboard-accessible gallery, rendered from PostgreSQL." },
+  { number: "06", title: "Planner", detail: "Smooth stop reordering, accordions and an animated summary." },
 ] as const;
 
 export function DesignSpecimens() {
@@ -28,7 +28,7 @@ export function DesignSpecimens() {
       <div className="mx-auto max-w-[1280px] px-5 md:px-8 lg:px-16">
         <div className="flex flex-col gap-4 border-b border-charcoal/15 pb-8 md:flex-row md:items-end md:justify-between">
           <div>
-            <p className="eyebrow text-gold-text">M1 · Reviewer reference</p>
+            <p className="eyebrow text-gold-text">Design reference</p>
             <h2
               id="foundation-heading"
               className="font-editorial mt-4 text-[38px] leading-[1.08] text-charcoal md:text-[56px]"
@@ -37,9 +37,8 @@ export function DesignSpecimens() {
             </h2>
           </div>
           <p className="max-w-[46ch] text-[13px] leading-relaxed text-muted">
-            M1 visual direction and JPEG review completed and merged; M2 public pages now render
-            this system from PostgreSQL. This reviewer-only page is separate from the customer-facing
-            homepage. Link specimens return to the M1 preview collection.
+            A static reference for the Aurel Voyages visual system. It is not linked from the public
+            site, and the live pages render this system from PostgreSQL content.
           </p>
         </div>
 
@@ -136,9 +135,9 @@ export function DesignSpecimens() {
         </div>
 
         <div className="mt-14 flex flex-col gap-4 border-t border-charcoal/15 pt-8 md:flex-row md:items-center md:justify-between">
-          <p className="eyebrow text-gold-text">Review boundary</p>
+          <p className="eyebrow text-gold-text">About this page</p>
           <p className="max-w-[68ch] text-[13px] leading-relaxed text-muted">
-            This page is an M1 design reference only. It is not a customer journey, planner or
+            This page is a design reference only. It is not a customer journey, planner or
             concierge flow; return to the <Link href="/" className="underline decoration-gold-text underline-offset-4">homepage</Link>.
           </p>
         </div>

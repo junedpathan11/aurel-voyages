@@ -7,7 +7,8 @@ import { Gallery } from "@/components/gallery";
 import { PageHero } from "@/components/page-hero";
 import { Reveal } from "@/components/reveal";
 import { StructuredData } from "@/components/structured-data";
-import { getJourneyBySlug, getJourneySlugs, journeyMetadataLabel } from "@/lib/data";
+import { getJourneyBySlug, getJourneySlugs } from "@/lib/data";
+import { journeyMetadataLabel } from "@/lib/journey-labels";
 import { absoluteSiteUrl, socialMetadata } from "@/lib/seo";
 
 export const revalidate = 3600;

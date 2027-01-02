@@ -504,3 +504,48 @@ The visual tests regenerated the captures after the final layout, scrim, navigat
 - Automated axe checks and the scripted keyboard/no-JS/contrast/reduced-motion checks do not replace an independent manual accessibility review.
 - Final correction-candidate review remains pending. The completed M1 visual/content and seven-JPEG review is not represented as a merge approval, and the separate font-review status remains recorded.
 - No production video playback, M2–M5 routes, database, planner, concierge API, CI workflow, or deployment configuration was added. No discretionary GitHub Actions run was triggered.
+
+## M4.5A record — premium visuals and content (2027-01-02)
+
+**Baseline:** `67774ea2e79ac1a8056868bbfe05b045d20041eb` (main). **Branch:** `arena/c9d11ba5-aurel-voyages` (the session branch; not renamed). **Status:** PR opened for review; **not merged**.
+
+### Actual results (this sandbox, Chromium only)
+
+| Check | Result |
+|---|---|
+| Locked install | `npm ci` succeeded on the baseline. Dev-only RTL/jsdom packages added with exact pins (`@testing-library/react` 16.3.0, `@testing-library/dom` 10.4.0, `jsdom` 26.1.0). |
+| Typecheck (`npx tsc --noEmit`) | Pass |
+| ESLint (`npx eslint .`) | Pass |
+| Vitest (unit, component, PostgreSQL integration) | **22 files, 188 tests passed** (includes `tests/components/*` RTL tests, `tests/unit/day-ranges.test.ts`, integration `database.test.ts` and `inquiries.test.ts`) |
+| Production build (`npm run build:e2e`: prepares the dedicated E2E DB, then `npm run build`) | Pass; `/journeys` and detail routes generated |
+| Playwright (full suite, `/tmp/run-e2e.sh`, Chromium desktop and mobile) | **179 passed, 27 skipped, 0 failed** (27 skips are project-specific `test.skip` guards, e.g. mobile-only or desktop-only audits) |
+| Rendered contrast (`tests/e2e/contrast.spec.ts`) | Pass with the **original** scrim values. Lightened scrims were tried first and failed (Amalfi label 3.54:1, Kyoto label 4.35:1 on mobile). They were reverted rather than relaxing the assertions. |
+| Accessibility, keyboard, reduced motion, responsive | Covered by the full Playwright pass above |
+| `prisma migrate deploy` | **Not executed.** The Prisma schema engine cannot be downloaded in this sandbox; `PRISMA_SCHEMA_ENGINE_BINARY=/bin/true` was used for client generation only. |
+
+### Failures found and fixed during the run (not weakened)
+
+1. Lightened scrims failed rendered-contrast tests → scrims restored to `main`.
+2. Footer credit line showed internal review wording → displayed as "Voluntary credit provided."; the test now checks the credit wording, not the review sentence.
+3. Loading boundaries on `/journeys/[slug]` and `/destinations/[slug]` caused a 200 status for unknown slugs and blocked no-JS content (the suspense fallback does not resolve without JS). These routes are statically generated, so the boundaries were removed along with `components/route-loading.tsx`.
+4. Mobile drawer and desktop nav assertions predated the new Journeys link → updated to four links.
+5. Concierge band gained a second CTA ("Browse journeys") → focus-order test now checks it.
+6. Owned-database reuse path now re-applies the additive migration and runs the non-destructive canonical upsert → unit test updated to assert only additive `ADD COLUMN IF NOT EXISTS` statements and one seed call.
+
+### Earlier interrupted runs
+
+The first baseline run on the pre-edit tree was interrupted by the operator (exit 143) after 101 passed and 12 failed. The 12 were chromium-mobile 45 s timeouts, which a stale dev server from an earlier run most likely caused. Those runs are not cited as results.
+
+### Not done in M4.5A
+
+- **No new photographs.** No candidate could be verified: Wikimedia Commons, the Unsplash licence page and Wikipedia could not be fetched. See `docs/image-attributions.md`.
+- **Seasonal and factual copy is not verified against official sources.** Sources are listed in `docs/editorial-sources.md` with a release gate.
+- **`/journeys` has no dedicated evidence capture.** Evidence PNGs were regenerated for the affected homepage, destination, journey, planner and concierge screens.
+- **Plain `npm run build`** needs a migrated database because `generateStaticParams` queries PostgreSQL. This is pre-existing. `build:e2e` prepares the database and was used for the verified build.
+- **Canonical counts** remain 4 destinations, 6 journeys and 31 itinerary items (`EXPECTED_SEED_COUNTS`, verified by integration tests).
+
+### Release requirements carried forward
+
+- Before public release: verify every row in `docs/editorial-sources.md` against its official source.
+- Before any new photo: fetched licence, creator, attribution and modification records.
+- Before deployment: `prisma migrate deploy` must run successfully against a real database, and the HTTPS `NEXT_PUBLIC_SITE_URL` gate applies.

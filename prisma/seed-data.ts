@@ -1,5 +1,6 @@
 import type { Prisma, PrismaClient } from "../generated/prisma/client";
 import { destinations, journeys } from "../lib/content";
+import { destinationEditorial, journeyEditorial } from "../lib/editorial";
 
 /**
  * Canonical seed logic shared by the normal seed (`prisma/seed.ts`) and the
@@ -26,6 +27,24 @@ export interface SeedCounts {
   destinations: number;
   journeys: number;
   itineraryItems: number;
+}
+
+/**
+ * Editorial records are mandatory seed input: a canonical destination or
+ * journey without editorial content fails the seed instead of writing empty
+ * JSON silently.
+ */
+function editorialFor<T>(records: Readonly<Record<string, T>>, id: string): T {
+  const record = records[id];
+  if (!record) {
+    throw new Error(`Missing M4.5A editorial content for canonical record "${id}".`);
+  }
+  return record;
+}
+
+/** Plain JSON-serialisable copy for Prisma Json columns. */
+function toJson<T extends object>(value: T): Prisma.InputJsonObject {
+  return { ...value } as Prisma.InputJsonObject;
 }
 
 export const EXPECTED_SEED_COUNTS: SeedCounts = {
@@ -55,6 +74,9 @@ async function applyCanonicalSeed(tx: Prisma.TransactionClient): Promise<SeedCou
         imageAlt: destination.imageAlt,
         secondaryImage: destination.secondaryImage ?? null,
         secondaryImageAlt: destination.secondaryImageAlt ?? null,
+        travelSeasons: editorialFor(destinationEditorial, destination.id).travelSeasons.map(toJson),
+        highlights: editorialFor(destinationEditorial, destination.id).highlights.map(toJson),
+        signatureExperiences: editorialFor(destinationEditorial, destination.id).signatureExperiences.map(toJson),
         sortOrder: index,
       },
       update: {
@@ -68,6 +90,9 @@ async function applyCanonicalSeed(tx: Prisma.TransactionClient): Promise<SeedCou
         imageAlt: destination.imageAlt,
         secondaryImage: destination.secondaryImage ?? null,
         secondaryImageAlt: destination.secondaryImageAlt ?? null,
+        travelSeasons: editorialFor(destinationEditorial, destination.id).travelSeasons.map(toJson),
+        highlights: editorialFor(destinationEditorial, destination.id).highlights.map(toJson),
+        signatureExperiences: editorialFor(destinationEditorial, destination.id).signatureExperiences.map(toJson),
         sortOrder: index,
       },
     });
@@ -95,6 +120,8 @@ async function applyCanonicalSeed(tx: Prisma.TransactionClient): Promise<SeedCou
           alt: image.alt,
           caption: image.caption,
         })),
+        characteristics: editorialFor(journeyEditorial, journey.id).characteristics.map(toJson),
+        illustrativeStays: editorialFor(journeyEditorial, journey.id).illustrativeStays.map(toJson),
         sortOrder: index,
       },
       update: {
@@ -115,6 +142,8 @@ async function applyCanonicalSeed(tx: Prisma.TransactionClient): Promise<SeedCou
           alt: image.alt,
           caption: image.caption,
         })),
+        characteristics: editorialFor(journeyEditorial, journey.id).characteristics.map(toJson),
+        illustrativeStays: editorialFor(journeyEditorial, journey.id).illustrativeStays.map(toJson),
         sortOrder: index,
       },
     });

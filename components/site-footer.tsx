@@ -20,10 +20,9 @@ export function SiteFooter() {
           <div className="md:justify-self-end md:max-w-sm md:w-full">
             <p className="eyebrow text-champagne">Image credits</p>
             <p className="mt-4 text-[13px] leading-relaxed text-ivory/70">
-              Independent visual and source/license review was completed for all seven deployed
-              JPEGs on 2026-12-31. Kyoto retains its Basile Morin/CC BY-SA 4.0 credit, license link,
-              change notice and share-alike terms. Local derivative checks are not upstream byte
-              verification; full records are in the attribution manifest.
+              Photography is credited below with its creator, licence and required attribution. Where
+              an image has been cropped, resized or re-encoded, the changes are stated alongside it.
+              Kyoto is adapted from a Basile Morin photograph under CC BY-SA 4.0.
             </p>
             <details className="mt-4 border-t border-ivory/15 pt-4 text-[12px] leading-relaxed text-ivory/65">
               <summary className="cursor-pointer list-none uppercase tracking-[0.16em] text-champagne marker:hidden">
@@ -52,12 +51,8 @@ export function SiteFooter() {
                         {credit.licenseName}
                       </a>
                       {` · ${credit.requiredAttribution}`}
-                      {credit.approvalStatus === "independent-review-approved" ? (
-                        <span className="block">
-                          Independent visual/source-license review approved · 2026-12-31
-                        </span>
-                      ) : null}
                     </span>
+                    <span className="block text-ivory/50">Changes: {credit.modifications}</span>
                   </li>
                 ))}
               </ul>

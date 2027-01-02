@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
-import { journeyMetadataLabel, type JourneySummary } from "@/lib/data";
+import type { JourneySummary } from "@/lib/data";
+import { journeyMetadataLabel } from "@/lib/journey-labels";
 
 interface JourneyCardProps {
   journey: JourneySummary;

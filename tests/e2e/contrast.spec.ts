@@ -331,11 +331,12 @@ test("detail hero scrims preserve AA contrast on every canonical detail page", a
     expect(byKind("hero-text").length, `${route} hero paragraphs`).toBeGreaterThanOrEqual(2);
 
     if (isDesktop) {
-      // All three desktop primary links, by label, measured individually.
+      // All four desktop primary links (Journeys added in M4.5A), by label,
+      // measured individually.
       expect(
         byKind("primary-link").map((region) => region.text),
         `${route} desktop primary link coverage`,
-      ).toEqual(["Destinations", "Planner", "Concierge"]);
+      ).toEqual(["Destinations", "Journeys", "Planner", "Concierge"]);
       expect(byKind("mobile-nav-icon"), `${route} mobile icon hidden on desktop`).toHaveLength(0);
     } else {
       // Mobile project: desktop nav is not rendered; the visible mobile

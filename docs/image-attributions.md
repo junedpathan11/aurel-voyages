@@ -123,3 +123,10 @@ The completed review of the seven JPEGs does not by itself constitute a separate
 - The Kyoto adaptation must retain its Basile Morin/CC BY-SA 4.0 credit, license link and change notice, and must remain under CC BY-SA 4.0 or a compatible license.
 - The six Unsplash source/license records have completed independent review; local metadata or pixel comparisons alone are not a substitute for that review or for upstream-byte verification.
 - Final review of this correction candidate remains a separate delivery step; the completed M1 visual direction, canonical content and JPEG review are not represented as a merge approval.
+
+## M4.5A amendment (2027-01-02)
+
+- **No new photographs were added in M4.5A.** Candidate sources could not be verified from the sandbox: Wikimedia Commons pages, the Unsplash licence page and Wikipedia could not be fetched, and image search returns thumbnails and file paths only, which are not licence records. Per the M4.5 rule, unverifiable assets are omitted and disclosed. The deployed image set therefore remains the seven JPEGs listed above, and `lib/image-manifest.ts` is unchanged in its asset list.
+- **Footer credit wording.** The customer-facing footer credit line now reads "Voluntary credit provided." for the Unsplash photographs. The earlier sentence "independent source/license review approved" was internal review wording, so it was removed from the footer. The review records and dates remain in this document and in `lib/image-manifest.ts`.
+- **Kyoto (CC BY-SA 4.0).** Unchanged. The footer keeps the creator (Basile Morin), the licence link, the Wikimedia Commons source, and the modification notice ("Cropped, resized and converted; adapted image distributed under CC BY-SA 4.0").
+- **Photographs still to add.** Any future photograph needs a fetched source record with creator, licence text, attribution and modification notes before it is deployed. A candidate that cannot be verified is not used.

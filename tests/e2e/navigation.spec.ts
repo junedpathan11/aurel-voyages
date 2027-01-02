@@ -96,8 +96,8 @@ test("tabbing from the last mobile link closes the drawer and preserves CTA focu
   await summary.click();
   await expect(summary).toHaveAttribute("aria-expanded", "true");
   await expect(summary).toBeFocused();
-  await expect(links).toHaveCount(3);
-  for (let index = 0; index < 3; index += 1) {
+  await expect(links).toHaveCount(4);
+  for (let index = 0; index < 4; index += 1) {
     await page.keyboard.press("Tab");
     await expect(links.nth(index)).toBeFocused();
   }
@@ -261,6 +261,11 @@ test("no-JS anchor navigation stays unobstructed after keyboard focus moves away
     await page.keyboard.press("Tab");
     await expect(conciergeCta).toBeFocused();
     await expectUnobstructed(conciergeCta);
+    // The concierge band's secondary "Browse journeys" CTA follows it (M4.5A).
+    const journeysCta = target.locator('a[href="/journeys"]');
+    await page.keyboard.press("Tab");
+    await expect(journeysCta).toBeFocused();
+    await expectUnobstructed(journeysCta);
     const footerCredits = page.locator("footer details");
     const footerSummary = footerCredits.locator("summary");
     await page.keyboard.press("Tab");
@@ -281,12 +286,12 @@ test("no-JS anchor navigation stays unobstructed after keyboard focus moves away
   }
 });
 
-test("footer credits expose reviewed attribution and Kyoto license terms", async ({ page }) => {
+test("footer credits expose attribution and Kyoto license terms", async ({ page }) => {
   await page.goto("/");
   const credits = page.locator("footer details");
   await credits.locator("summary").click();
   await expect(credits.locator("li")).toHaveCount(7);
-  await expect(credits).toContainText("Independent visual/source-license review approved");
+  await expect(credits).toContainText("Voluntary credit provided");
   await expect(credits).toContainText("Basile Morin / CC BY-SA 4.0 / Wikimedia Commons");
   await expect(credits).toContainText("Cropped, resized and converted");
   await expect(credits).toContainText("adapted image distributed under CC BY-SA 4.0");

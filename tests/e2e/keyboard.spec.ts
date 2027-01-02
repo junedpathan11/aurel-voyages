@@ -210,11 +210,12 @@ test("mobile disclosure reaches destinations and the concierge route from a deta
   // M1 non-modal disclosure behavior is preserved on detail pages too.
   await expect(panel).not.toHaveAttribute("role", "dialog");
   await expect(panel).not.toHaveAttribute("aria-modal", "true");
-  await expect(links).toHaveCount(3);
+  await expect(links).toHaveCount(4);
   const hrefs = await links.evaluateAll((anchors) =>
     anchors.map((anchor) => anchor.getAttribute("href")),
   );
   expect(hrefs).toContain("/destinations");
+  expect(hrefs).toContain("/journeys");
   expect(hrefs).toContain("/planner");
   expect(hrefs).toContain("/concierge");
 

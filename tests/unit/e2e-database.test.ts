@@ -10,6 +10,11 @@ import {
   TEST_BOOTSTRAP_MARKER_TABLE,
 } from "../integration/test-database";
 
+// The owned-reuse path runs the non-destructive canonical upsert. It is mocked
+// here so this unit test can assert the call without a real transaction.
+const seedMock = vi.hoisted(() => vi.fn());
+vi.mock("@/prisma/seed-data", () => ({ seedCanonicalData: seedMock }));
+
 function foreignClient() {
   const execute = vi.fn();
   const prisma = {
@@ -39,8 +44,18 @@ describe("E2E database ownership regressions", () => {
         .mockResolvedValueOnce([{ suite: E2E_TEST_SUITE }]),
       $executeRawUnsafe: execute,
     } as unknown as PrismaClient;
+    seedMock.mockClear();
+    seedMock.mockResolvedValueOnce({});
     await expect(bootstrapE2ETestDatabase(prisma)).resolves.toBe("reused-owned");
-    expect(execute).not.toHaveBeenCalled();
+    // Only additive, idempotent column statements run, and no row is deleted,
+    // truncated or dropped. The canonical upsert then restores editorial JSON.
+    for (const [sql] of execute.mock.calls as [string][]) {
+      const code = sql.replace(/--[^\n]*/g, "");
+      expect(code).not.toMatch(/\b(DROP|DELETE|TRUNCATE|UPDATE)\b/i);
+      expect(code).toMatch(/ALTER TABLE "(Destination|Journey)" ADD COLUMN IF NOT EXISTS/);
+    }
+    expect(execute.mock.calls.length).toBeGreaterThan(0);
+    expect(seedMock).toHaveBeenCalledTimes(1);
   });
 
   it("refuses an ownership marker belonging to another suite", async () => {

@@ -5,10 +5,10 @@ import { socialMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = {
   title: "Design foundation",
-  description: "Reviewer-only Aurel Voyages design specimens.",
+  description: "Design specimens for the Aurel Voyages visual system.",
   ...socialMetadata({
     title: "Design foundation — Aurel Voyages",
-    description: "Reviewer-only Aurel Voyages design specimens.",
+    description: "Design specimens for the Aurel Voyages visual system.",
     path: "/design-foundation",
   }),
   robots: { index: false, follow: false, nocache: true },
@@ -20,7 +20,7 @@ const reviewNavLinks: readonly NavLink[] = [
   { label: "Concierge", href: "/concierge" },
 ] as const;
 
-/** Reviewer-only M1 reference; not a customer-facing M2 route. */
+/** Static design reference; not linked from the public site. */
 export default function DesignFoundationPage() {
   return (
     <>

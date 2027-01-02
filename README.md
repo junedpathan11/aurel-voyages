@@ -33,6 +33,15 @@ The scoped correction preserves the approved M1–M4 implementation, design, pho
 
 **Mandatory M5 deployment gate:** before public deployment, the owner must provide and verify a valid public **HTTPS** `NEXT_PUBLIC_SITE_URL` origin. The local HTTP fallback and placeholder origins are not deployment configuration. M5 deployment, CI and public exposure remain unimplemented; this correction does not authorize them.
 
+## What M4.5A adds (PR open for review, not merged)
+
+- `/journeys` collection page, server-rendered from PostgreSQL, with ItemList structured data and cross-links to destinations, planner and concierge.
+- Editorial depth for the four destinations and six journeys (travel seasons, highlights, signature experiences, journey characteristics, illustrative stays and activities), seeded through one additive migration (`prisma/migrations/20270102120000_m4_5a_editorial_content`). Copy is general guidance; it is **not yet verified against official sources**. See `docs/editorial-sources.md`.
+- Homepage: concise "How it works", a static illustrative planner preview, and a concierge band. The demo disclosure is kept.
+- Navigation: a Journeys link in the desktop and mobile navigation.
+- Dev-only component tests (Vitest with jsdom, React Testing Library) in `tests/components/`.
+- No new photographs were added (see `docs/image-attributions.md`). No mock-content fallback was introduced.
+
 ## What M1 delivered (merged)
 
 - Deep teal / charcoal / ivory / champagne gold design tokens with calculated WCAG AA text pairings (`lib/tokens.ts`, `app/globals.css`).
@@ -162,6 +171,11 @@ The independent reviewer completed visual/source-license review of all seven dep
 - xandro Vandewalle (@xandrovandewalle) — Table Mountain, Cape Town
 
 The attached AI-generated concept mockups are **not deployed** as destination photography. Cormorant Garamond and Inter are distributed under SIL OFL 1.1; see `src/fonts/OFL-Cormorant-Garamond.txt` and `src/fonts/OFL-Inter.txt` for the complete applicable license and original notices. The completed JPEG review is separate from the font records’ existing independent-review status.
+
+## Roadmap
+
+- **M4.5A** — this PR (premium visuals and content). **M4.5B** (planner, sharing and concierge context) needs separate owner authorisation after M4.5A is reviewed and merged.
+- **M5 — Production release** and **M6 — Post-launch** (deferred items: 8 destinations / 14 journeys, worldwide search, interactive maps, Adapt Journey into Planner, structured concierge persistence, extra facets, booking/payments/auth, CMS, GSAP/Lenis/video, public deployment).
 
 ## Known gaps / deferred to M5
 
