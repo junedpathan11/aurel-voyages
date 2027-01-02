@@ -297,6 +297,52 @@ async function listPublicRelations(prisma: PrismaClient): Promise<string[]> {
 
 export const INITIAL_MIGRATION_FOLDER = "20261231120000_init";
 
+/**
+ * Later migrations that may be replayed against an owned database. Each must
+ * be reviewed as additive and idempotent (ADD COLUMN IF NOT EXISTS only). Any
+ * new committed migration folder is refused here until it is reviewed and
+ * added, so an owned database is never changed by an unreviewed migration.
+ */
+export const ADDITIVE_MIGRATION_ALLOWLIST = ["20270102120000_m4_5a_editorial_content"] as const;
+
+const ADDITIVE_STATEMENT = /^ALTER TABLE "[A-Za-z_]+" ADD COLUMN IF NOT EXISTS "[A-Za-z_]+"\s/;
+
+/** Remove `--` line comments (migration headers) before statement splitting. */
+function stripSqlLineComments(sql: string): string {
+  return sql
+    .split("\n")
+    .filter((line) => !line.trimStart().startsWith("--"))
+    .join("\n");
+}
+
+/** Refuse unless the owned-database migration set is exactly the reviewed allowlist. */
+export function assertAdditiveMigrationSet(
+  folders: readonly string[],
+  readSql: (folder: string) => string,
+): void {
+  const later = folders.filter((folder) => folder !== INITIAL_MIGRATION_FOLDER);
+  const unreviewed = later.filter(
+    (folder) => !(ADDITIVE_MIGRATION_ALLOWLIST as readonly string[]).includes(folder),
+  );
+  if (unreviewed.length > 0) {
+    throw new Error(
+      `Refusing to replay unreviewed migrations onto an owned test database: ${unreviewed.join(", ")}. No records were changed.`,
+    );
+  }
+  for (const folder of later) {
+    const statements = stripSqlLineComments(readSql(folder))
+      .split(/;\s*\n/)
+      .map((statement) => statement.trim())
+      .filter((statement) => statement.length > 0);
+    const nonAdditive = statements.filter((statement) => !ADDITIVE_STATEMENT.test(statement));
+    if (nonAdditive.length > 0) {
+      throw new Error(
+        `Refusing to replay migration ${folder}: it contains a non-additive statement. No records were changed.`,
+      );
+    }
+  }
+}
+
 /** Committed migration folders in lexical (timestamp) order. */
 export function listCommittedMigrationFolders(migrationsRoot = join(process.cwd(), "prisma/migrations")): string[] {
   return readdirSync(migrationsRoot, { withFileTypes: true })
@@ -315,14 +361,19 @@ async function applyMigrationSql(
   prisma: PrismaClient,
   options: { includeInitial: boolean },
 ): Promise<void> {
-  const folders = listCommittedMigrationFolders().filter(
-    (folder) => options.includeInitial || folder !== INITIAL_MIGRATION_FOLDER,
-  );
+  const readSql = (folder: string) =>
+    readFileSync(join(process.cwd(), "prisma/migrations", folder, "migration.sql"), "utf8");
+  const all = listCommittedMigrationFolders();
+  if (!options.includeInitial) {
+    // Validate the whole set before any statement runs.
+    assertAdditiveMigrationSet(all, readSql);
+  }
+  const folders = all.filter((folder) => options.includeInitial || folder !== INITIAL_MIGRATION_FOLDER);
   for (const folder of folders) {
-    const sql = readFileSync(join(process.cwd(), "prisma/migrations", folder, "migration.sql"), "utf8");
+    const sql = readSql(folder);
     // Committed migrations contain no semicolons inside string literals, so
     // splitting on statement terminators is safe here.
-    const statements = sql
+    const statements = stripSqlLineComments(sql)
       .split(/;\s*\n/)
       .map((statement) => statement.trim())
       .filter((statement) => statement.length > 0);

@@ -12,8 +12,8 @@ export interface JourneyLabelSource {
 
 /**
  * Canonical journey metadata line. The featured journey always uses its
- * stored exact metadata string ("7 days · 6 nights · Private villa · Small
- * group"); every other journey derives "N days · M nights · Style".
+ * stored metadata string ("7 days · 6 nights · Private villa · Small group");
+ * every other journey derives "N days · M nights · Style".
  */
 export function journeyMetadataLabel(journey: JourneyLabelSource): string {
   if (journey.featured && journey.featuredMetadata) {
@@ -21,4 +21,3 @@ export function journeyMetadataLabel(journey: JourneyLabelSource): string {
   }
   return `${journey.durationDays} days · ${journey.nights} nights · ${journey.style}`;
 }
-

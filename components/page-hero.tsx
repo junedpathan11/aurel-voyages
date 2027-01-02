@@ -11,7 +11,7 @@ interface PageHeroProps {
 
 /**
  * Cinematic detail hero shared by destination and journey pages: approved
- * photography with the tested deep-teal scrim, inverse site header overlaid,
+ * photography with localised deep-teal gradients, inverse site header overlaid,
  * and breadcrumb/title content in normal flow (server-rendered).
  */
 export function PageHero({ image, imageAlt, activeHref, children }: PageHeroProps) {
@@ -27,11 +27,10 @@ export function PageHero({ image, imageAlt, activeHref, children }: PageHeroProp
           className="object-cover"
         />
       </div>
-      {/* Detail-page scrim: the homepage hero scrim plus a stronger overall
-          and lower wash. This layer exists only on detail heroes (the
-          homepage hero treatment is unchanged) and is verified by rendered
-          contrast tests against every canonical detail photograph. */}
-      <div className="absolute inset-0 z-[5] bg-midnight/45" aria-hidden="true" />
+      {/* M4.5A detail scrim: no uniform full-frame wash. The photograph is
+          visible through the middle of the frame; darkening is localised to
+          the header band (top), the title block (bottom) and the text side
+          (hero-scrim). Rendered contrast tests verify every detail page. */}
       <div
         className="absolute inset-x-0 top-0 z-[6] h-1/2 bg-gradient-to-b from-midnight/75 via-midnight/35 to-transparent"
         aria-hidden="true"
@@ -44,6 +43,10 @@ export function PageHero({ image, imageAlt, activeHref, children }: PageHeroProp
         className="absolute inset-x-0 bottom-0 top-[22%] z-[6] bg-gradient-to-b from-transparent via-midnight/70 via-[30%] to-midnight/85"
         aria-hidden="true"
       />
+      {/* Text-side wash: a light uniform layer only behind the hero copy so
+          the eyebrow and metadata keep AA contrast; the photograph stays
+          visible across the rest of the frame. */}
+      <div className="absolute inset-0 z-[7] bg-midnight/30" aria-hidden="true" />
       <div className="hero-scrim absolute inset-0 z-10" aria-hidden="true" />
 
       <SiteHeader activeHref={activeHref} variant="inverse" />

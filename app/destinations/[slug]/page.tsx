@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import { notFound } from "next/navigation";
 import { Breadcrumbs } from "@/components/breadcrumbs";
+import { DestinationEditorialSections } from "@/components/editorial-sections";
 import { ButtonLink } from "@/components/button";
 import { JourneyCard } from "@/components/journey-card";
 import { PageHero } from "@/components/page-hero";
@@ -143,6 +144,8 @@ export default async function DestinationDetailPage({ params }: DestinationPageP
           ) : null}
         </div>
       </section>
+
+      <DestinationEditorialSections destination={destination} />
 
       <section aria-labelledby="journeys-heading" className="bg-sand py-16 md:py-24">
         <div className="mx-auto max-w-[1280px] px-5 md:px-8 lg:px-16">

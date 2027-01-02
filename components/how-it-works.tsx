@@ -1,15 +1,16 @@
 import { Reveal } from "@/components/reveal";
 
 /**
- * Concise "How it works" (M4.5A). Three steps describing the real planner
- * rules and the demo concierge, in place of a longer text-only explanation.
- * The figures mirror the planner limits enforced in lib/planner.ts.
+ * Concise "How it works" (M4.5A). Describes only what the product does now:
+ * destinations are added to the planner (curated journeys are not added to it,
+ * and the planner does not send itineraries to the concierge). Figures mirror
+ * the limits enforced in lib/planner.ts.
  */
 const steps = [
   {
     number: "01",
     title: "Choose your places",
-    body: "Select up to four destinations from the collection, then add the journeys that suit them.",
+    body: "Add up to four destinations to the planner. Each stop is a destination, not a curated journey.",
   },
   {
     number: "02",
@@ -18,8 +19,8 @@ const steps = [
   },
   {
     number: "03",
-    title: "Ask for a concierge review",
-    body: "Send a demo inquiry with your itinerary for review. Nothing is booked, and no reply is guaranteed.",
+    title: "Ask the concierge",
+    body: "Share a demo inquiry from the concierge page. It is saved for review. Your planner itinerary is not attached, nothing is booked, and no reply is guaranteed.",
   },
 ] as const;
 

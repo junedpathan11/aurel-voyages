@@ -36,11 +36,10 @@ export function DestinationCard({
         sizes="(max-width: 767px) calc(100vw - 40px), (max-width: 1023px) 50vw, 42vw"
         className="destination-photo object-cover"
       />
-      <div
-        className="destination-scrim absolute inset-0 bg-gradient-to-t from-midnight/90 via-midnight/85 to-transparent"
-        aria-hidden="true"
-      />
-      <div className="absolute inset-x-0 bottom-0 p-6 text-ivory md:p-8">
+      {/* M4.5A: the copy sits on a dedicated solid text panel below the
+          photograph instead of a gradient laid over it, so most of the image
+          stays visible and the text contrast does not depend on the photo. */}
+      <div className="absolute inset-x-0 bottom-0 bg-midnight/95 p-6 text-ivory md:p-8">
         <p className="eyebrow text-champagne">
           {String(index).padStart(2, "0")} · {destination.region}
         </p>

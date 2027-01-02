@@ -5,10 +5,9 @@ import { z } from "zod";
  * signature experiences, journey characteristics and illustrative stays and
  * activities.
  *
- * Fact-check basis: seasonal statements were compared across multiple
- * published travel guides and climate summaries during M4.5A (see
- * docs/editorial-sources.md). They are general guidance, not forecasts,
- * prices or availability.
+ * Fact-check basis: claims are listed with their inspectable sources in
+ * docs/editorial-sources.md. Items without a checked source were narrowed or
+ * removed. They are general guidance, not forecasts, prices or availability.
  *
  * Illustrative stays and activities describe stay TYPES and experiences that
  * match the itinerary copy. They name no hotel, operator or partner, and they
@@ -54,162 +53,159 @@ export interface JourneyEditorial {
   illustrativeStays: readonly IllustrativeStay[];
 }
 
+/**
+ * Every factual sentence below is either (a) checked against an inspectable
+ * official page listed in docs/editorial-sources.md, or (b) general
+ * description that does not assert a date, price, availability or partner.
+ * Experiences and stays are ILLUSTRATIVE: they describe the type of thing a
+ * journey can include, are not offered bookings, and name no operator.
+ */
 export const destinationEditorial: Readonly<Record<string, DestinationEditorial>> = {
   kyoto: {
     travelSeasons: [
       {
-        label: "Spring blossom",
-        months: "Late March – early April",
-        note: "Cherry blossom lasts only about a week at any single site. It is the busiest season, so book early and start before the tour groups.",
+        label: "Spring and autumn",
+        months: "Spring blossom and autumn colour",
+        note: "Kyoto is best known for cherry blossom in spring and autumn foliage. Exact timing changes each year, so check forecasts before you travel.",
       },
       {
-        label: "Green and quieter",
-        months: "Late May and October",
-        note: "Warm walking weather and fewer visitors than the blossom and foliage peaks. Early autumn colour begins in the higher gardens.",
+        label: "Busy periods",
+        months: "Blossom and foliage peaks",
+        note: "Kyoto can be very crowded in peak blossom and foliage periods. Visiting temples early in the morning is a common way to avoid the largest groups.",
       },
       {
-        label: "Autumn foliage",
-        months: "Mid-November – early December",
-        note: "Maples and ginkgoes peak in central Kyoto, with evening illuminations at several temples. Among the year's busiest weeks.",
+        label: "Festival month",
+        months: "July",
+        note: "Gion Matsuri, Japan's largest festival, includes float processions on 17 and 24 July, with evening parties beforehand.",
       },
     ],
     highlights: [
       {
-        title: "Yasaka Pagoda and the Higashiyama lanes",
+        title: "Machiya townhouses and Gion",
         description:
-          "Stone lanes, wooden machiya houses and lanterns within an easy walk of the pagoda.",
+          "Traditional wooden machiya houses, and the Gion and Higashiyama districts, where geiko and maiko may be seen in the evening.",
       },
       {
-        title: "The Arashiyama bamboo grove",
+        title: "The bamboo forests of western Kyoto",
         description:
-          "Best reached early, before the day's visitors, as part of a private temple morning.",
+          "Bamboo groves and rural landscapes around the Nishiyama area, away from the central temple districts.",
       },
       {
-        title: "Kiyomizu-dera above the city",
+        title: "Temples in the early morning",
         description:
-          "A final morning visit, timed before the crowds, before an unhurried onward transfer.",
+          "Official guidance recommends visiting popular shrines and temples when they open, when they are less busy.",
       },
     ],
     signatureExperiences: [
       {
-        title: "A private temple morning",
+        title: "An early temple visit (illustrative)",
         description:
-          "Early access to a temple garden before public hours, followed by a slow afternoon.",
+          "An early-morning visit to a temple before the day's visitors arrive, followed by an unscheduled afternoon.",
       },
       {
-        title: "A tea house garden afternoon",
-        description: "An unhurried hour in a quiet garden, with time left unscheduled to rest.",
+        title: "A tea garden afternoon (illustrative)",
+        description: "An unhurried hour in a quiet garden, with time left unscheduled.",
       },
       {
-        title: "Lantern-lit Gion",
+        title: "An evening walk in Gion (illustrative)",
         description:
-          "An evening in Gion's back streets as the lanterns come on, with dinner at a small counter.",
+          "A walk through Gion's streets in the evening, following the etiquette official guidance asks visitors to keep.",
       },
     ],
   },
   rajasthan: {
     travelSeasons: [
       {
-        label: "Cool season",
-        months: "October – March",
-        note: "Days are warm and dry and nights cool. November and February are the most comfortable months for a full circuit.",
-      },
-      {
-        label: "Coolest days",
-        months: "December – January",
-        note: "The coolest daytime temperatures of the year, with cold desert nights and the highest holiday demand. Book early.",
+        label: "Coolest daytime highs",
+        months: "December – February",
+        note: "Generally the coolest months for sightseeing, with cold nights, especially in the desert. Figures to check with the India Meteorological Department before you travel.",
       },
       {
         label: "Hot season",
         months: "April – June",
-        note: "Jaisalmer and Jodhpur regularly pass 40°C. Sightseeing moves to early mornings, and Mount Abu is a cooler hill-station alternative.",
+        note: "Desert cities such as Jaisalmer and Jodhpur can be very hot in these months. Plan sightseeing for early morning and evening.",
+      },
+      {
+        label: "Still warm",
+        months: "October and March",
+        note: "Often still warm in the desert cities, so these months are warm rather than cool.",
       },
     ],
     highlights: [
       {
-        title: "Jaipur's rose sandstone",
+        title: "Jaipur, the pink city",
         description:
-          "Hawa Mahal's tiered latticed facade and the City Palace, followed by the old city's bazaars.",
+          "Hawa Mahal's honeycomb facade, built so royal women could watch street processions unseen, and Amber Fort on its hill above Maota Lake.",
       },
       {
-        title: "Amber Fort and the Abhaneri stepwell",
+        title: "Jodhpur, the blue city",
         description:
-          "A private early visit to the fort before the heat, and a walk down the stepwell at Abhaneri.",
+          "Blue-painted houses spread below Mehrangarh Fort, which rises on a rocky hill above the city.",
       },
       {
-        title: "Jodhpur's blue city below Mehrangarh",
+        title: "Jaisalmer, the golden fort",
         description:
-          "The fort above blue-washed lanes, with a rooftop dinner facing the ramparts.",
-      },
-      {
-        title: "Jaisalmer's living golden fort",
-        description:
-          "Lanes inside the fort as the stone turns gold, then the dunes for sunset.",
+          "Jaisalmer Fort, described as the only living fort in Rajasthan, with about 3,000 residents within its walls.",
       },
     ],
     signatureExperiences: [
       {
-        title: "A rooftop dinner facing the ramparts",
-        description: "An evening meal above Jodhpur's blue lanes, with Mehrangarh lit above.",
+        title: "Views from Mehrangarh (illustrative)",
+        description: "A walk along the fort's ramparts for panoramic views of Jodhpur.",
       },
       {
-        title: "Desert sunset and music",
-        description:
-          "An evening in the dunes outside Jaisalmer, with desert music as the light fades.",
+        title: "A camel safari in the Thar Desert (illustrative)",
+        description: "An evening ride into the dunes outside Jaisalmer, with sunset over the sand.",
       },
       {
-        title: "Courtyard heritage stays",
+        title: "Evening music and dance (illustrative)",
         description:
-          "Stays chosen for their architecture and courtyards, in place of standard hotel rooms.",
+          "Folk music and dance performances, which Jaisalmer's hotels and campsites often host in the evening.",
       },
     ],
   },
   "amalfi-coast": {
     travelSeasons: [
       {
-        label: "Best balance",
-        months: "May – mid-June",
-        note: "Warm weather, the full ferry network and a swimmable sea in the later weeks, with fewer visitors than midsummer.",
+        label: "Summer",
+        months: "Summer",
+        note: "The busiest period on the coast, with full beaches and roads. Plan boat days and walks early, and confirm ferry and boat times before you travel.",
       },
       {
-        label: "Warm sea, easing crowds",
-        months: "Mid-September – early October",
-        note: "The sea stays warm after summer and the crowds ease after August. Ferry schedules begin to reduce late in October.",
-      },
-      {
-        label: "Peak season",
-        months: "July – August",
-        note: "The hottest and busiest months, with full beaches and full coast roads. Plan boat days and walks early.",
+        label: "Shoulder seasons",
+        months: "Spring and early autumn",
+        note: "Typically quieter than summer. Ferry and boat schedules change with the season, so check them with the operator.",
       },
     ],
     highlights: [
       {
-        title: "Positano from the water",
-        description: "Cliffside houses seen from the sea on a private boat day.",
-      },
-      {
-        title: "Ravello's clifftop gardens",
-        description: "Villa Cimbrone and Villa Rufolo, with the sea in view from most terraces.",
-      },
-      {
-        title: "Capri, early and quiet",
+        title: "Positano above the sea",
         description:
-          "An early crossing to reach the Piazzetta before the day visitors and a boat round the faraglioni.",
+          "A cliffside town whose houses climb steeply above the water, seen from the road and from the sea.",
+      },
+      {
+        title: "The Sanctuary of Santi Cosma e Damiano",
+        description:
+          "A sanctuary carved into the limestone cliffs above Ravello, with views across the coast.",
+      },
+      {
+        title: "Boats from Amalfi port",
+        description:
+          "Boat trips along the coast from Amalfi port, including small-boat excursions to quieter coves.",
       },
     ],
     signatureExperiences: [
       {
-        title: "Private boat days",
-        description: "Hidden coves, swim stops and lunch on the water.",
+        title: "A private boat day (illustrative)",
+        description: "Hidden coves, a swim stop and lunch on the water.",
       },
       {
-        title: "Lemon groves above Minori",
-        description:
-          "A morning learning how sfusato lemons are grown, followed by lunch at a family kitchen table.",
+        title: "Terrace evenings (illustrative)",
+        description: "A long dinner on a terrace above the sea, as the houses below light up.",
       },
       {
-        title: "Terrace evenings",
-        description: "Long dinners on the villa terrace as the houses below light up.",
+        title: "Cliff-path walking (illustrative)",
+        description: "Walks along the coast at an easy pace, with time to swim.",
       },
     ],
   },
@@ -217,47 +213,49 @@ export const destinationEditorial: Readonly<Record<string, DestinationEditorial>
     travelSeasons: [
       {
         label: "Summer",
-        months: "November – March",
-        note: "Warm, mostly dry days and long evenings. The south-easter is strongest in December and January and can close the cableway, so keep Table Mountain flexible.",
+        months: "Summer",
+        note: "Generally warm and mostly dry. Strong south-easter winds can affect Table Mountain cableway operations, so keep the mountain flexible.",
       },
       {
         label: "Whale season",
-        months: "June – November, peaking August – October",
-        note: "Southern right whales gather in Walker Bay near Hermanus, about two hours from Cape Town by road. Sightings are most frequent in the peak months.",
+        months: "Southern winter and spring",
+        note: "Southern right whales come to the coast near Hermanus in the southern winter and spring. Check local operators for current sightings.",
       },
       {
         label: "Harvest",
-        months: "February – April",
-        note: "The Winelands are in harvest season, with cellar activity in Stellenbosch and Franschhoek.",
+        months: "Late summer and autumn",
+        note: "The Winelands are busiest during harvest. Check estate opening times before you visit.",
       },
     ],
     highlights: [
       {
-        title: "Table Mountain at first light",
-        description: "A cableway ride early, before cloud settles on the plateau.",
+        title: "Table Mountain National Park",
+        description:
+          "The park stretches about 70 km from Signal Hill and Table Mountain south to Cape Point, including many Peninsula beaches.",
       },
       {
-        title: "The Cape Peninsula",
-        description: "Cliff roads through Camps Bay and Hout Bay to the Cape of Good Hope.",
+        title: "Cape Point",
+        description:
+          "The southern end of the park, where the Peninsula's rocky coast meets the open ocean.",
       },
       {
         title: "Stellenbosch and Franschhoek",
-        description: "Oak-lined streets, private cellar visits and the light over the valleys.",
+        description:
+          "Wine valleys of the Cape Winelands, known for their estates and cellar visits.",
       },
     ],
     signatureExperiences: [
       {
-        title: "Penguins at Boulders Beach",
-        description:
-          "The African penguin colony at Boulders, followed by a fish lunch in Simon's Town.",
+        title: "An early cableway ride (illustrative)",
+        description: "A ride up Table Mountain early in the day, weather permitting.",
       },
       {
-        title: "Private cellar visits",
-        description: "Tastings at family estates in Stellenbosch, and a morning in Franschhoek.",
+        title: "Private cellar visits (illustrative)",
+        description: "Tastings at family estates in Stellenbosch and Franschhoek.",
       },
       {
-        title: "The Sea Point promenade",
-        description: "A last walk along the ocean before the transfer to the airport.",
+        title: "Cape Peninsula drives (illustrative)",
+        description: "Scenic coastal drives through the Peninsula, with stops along the way.",
       },
     ],
   },
@@ -267,7 +265,7 @@ export const journeyEditorial: Readonly<Record<string, JourneyEditorial>> = {
   "kyoto-in-stillness": {
     characteristics: [
       { label: "Pace", value: "Unhurried, with unscheduled time protected on purpose" },
-      { label: "Access", value: "Private early temple visit before public hours" },
+      { label: "Access", value: "Early temple visits, before the day's visitors" },
       { label: "Best suited to", value: "Quiet mornings and slow afternoons" },
     ],
     illustrativeStays: [
@@ -275,7 +273,7 @@ export const journeyEditorial: Readonly<Record<string, JourneyEditorial>> = {
         kind: "stay",
         type: "Machiya townhouse",
         location: "Higashiyama, Kyoto",
-        note: "A traditional townhouse stay, a short walk from Yasaka Pagoda.",
+        note: "A traditional townhouse stay, chosen for its architecture and courtyard.",
       },
       {
         kind: "activity",
@@ -314,8 +312,8 @@ export const journeyEditorial: Readonly<Record<string, JourneyEditorial>> = {
   },
   "rajasthan-in-color": {
     characteristics: [
-      { label: "Pace", value: "Four cities in five days, with rest built into each stop" },
-      { label: "Landscape", value: "Forts, stepwells, blue lanes and desert dunes" },
+      { label: "Pace", value: "Three cities in five days, with rest built into each stop" },
+      { label: "Landscape", value: "Forts, blue lanes, golden stone and desert dunes" },
       { label: "Best suited to", value: "Heritage architecture and desert evenings" },
     ],
     illustrativeStays: [
@@ -344,13 +342,13 @@ export const journeyEditorial: Readonly<Record<string, JourneyEditorial>> = {
         kind: "stay",
         type: "Private villa",
         location: "Above Positano",
-        note: "A villa with a terrace and pool above the sea, as the journey's anchor.",
+        note: "A villa with a terrace above the sea, as the journey's anchor.",
       },
       {
         kind: "activity",
         type: "Private boat day",
         location: "The Amalfi Coast",
-        note: "Hidden coves, a swim stop off Praiano and lunch moored near Nerano.",
+        note: "Hidden coves, a swim stop and lunch on the water.",
       },
     ],
   },
@@ -378,7 +376,7 @@ export const journeyEditorial: Readonly<Record<string, JourneyEditorial>> = {
   "cape-town-and-the-winelands": {
     characteristics: [
       { label: "Pace", value: "A mix of scenic drives, lunches and cellar visits" },
-      { label: "Landscape", value: "Ocean roads, mountain light and vineyard valleys" },
+      { label: "Landscape", value: "Ocean roads, mountain views and vineyard valleys" },
       { label: "Best suited to", value: "Wine, coastline and mountains in one trip" },
     ],
     illustrativeStays: [

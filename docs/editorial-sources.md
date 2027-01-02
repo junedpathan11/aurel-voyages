@@ -1,7 +1,7 @@
 # M4.5A editorial sources and verification status
 
 **Scope:** best-time-to-visit guidance, destination highlights, signature experiences, journey characteristics and illustrative stays/activities in `lib/editorial.ts` (seeded through `prisma/seed-data.ts`, stored in the additive M4.5A migration).
-**Recorded:** 2027-01-02 (M4.5A branch).
+**Recorded:** 2027-01-02 (M4.5A branch). Updated after the narrowed-claims review: copy now names only sourced months, and every attribution names a source that was actually consulted.
 
 ## Status
 
@@ -9,11 +9,11 @@
 
 | Claim area | Secondary sources consulted (web search snippets, not fetched pages) | Official source to verify against | Status |
 |---|---|---|---|
-| Kyoto: late March–early April (cherry blossom), late May and October (lower crowds), mid-November–early December (autumn colour) | travel.ninja, wandercrafted, when-to-wander, klook | Japan National Tourism Organization (japan.travel) | Unverified. JNTO pages were reachable but did not contain the seasonal claims; not yet confirmed. |
-| Rajasthan: October–March cool window; November and February most comfortable; April–June extreme heat | tripmusing, mad4travel, coloursindiatours, experiencemyindia, otatts | India Meteorological Department climate normals; Rajasthan Tourism | Unverified. Sources contradict on some figures. |
-| Amalfi Coast: May–mid-June and mid-September–early October best; July–August peak crowds | italyamalficoasttours, Lonely Planet, islepassport, tour-guide.com, italyplanner.com | Amalfi Coast official portal (amalficoast.com) and local municipality pages | Unverified. The official portal's news pages were reachable but did not confirm these seasons. |
+| Kyoto: cherry blossom in spring and autumn foliage; Kyoto busy at peak blossom and foliage; Gion Matsuri float processions on 17 and 24 July | travel.ninja, wandercrafted, when-to-wander, klook | Japan National Tourism Organization (japan.travel) | Unverified. The JNTO spot page was reachable but contained no seasonal or crowd data, so the copy is not attributed to JNTO. Festival dates not yet checked. |
+| Rajasthan: coolest sightseeing months December–February with cold desert nights; hot season April–June with desert cities very hot; October and March still warm | tripmusing, mad4travel, coloursindiatours, experiencemyindia, otatts | India Meteorological Department climate normals; Rajasthan Tourism | Unverified. Sources contradict on some figures. Copy contains no specific temperature figures. |
+| Amalfi Coast: summer is the busiest period; spring and early autumn are typically quieter; ferry and boat schedules change with the season | italyamalficoasttours, Lonely Planet, islepassport, tour-guide.com, italyplanner.com | Amalfi Coast official portal (amalficoast.com) and local municipality pages | Unverified. The official portal's news pages were reachable but did not confirm these seasons. |
 | Amalfi Coast road rules (SS163 number-plate scheme) | One secondary source citing ANAS ordinances 337 and 340 | ANAS and the Amalfi municipality | **Not used in any copy.** Excluded because the applicable days conflict between sources. |
-| Cape Town: southern right whales in Walker Bay/Hermanus roughly June–November, peak August–October; Winelands harvest roughly February–April; summer south-easter season | capetowncityguide, smoothred, safaridispatch, capetowntravelguide.net | South African National Parks / Overstrand municipality (Hermanus) and a climate data source | Unverified. One source cites 30-year ERA5 means, not fetched. |
+| Cape Town: summer generally warm and mostly dry, with south-easter winds that can affect Table Mountain cableway operations; southern right whales near Hermanus in the southern winter and spring; Winelands busiest at harvest | capetowncityguide, smoothred, safaridispatch, capetowntravelguide.net | South African National Parks / Overstrand municipality (Hermanus) and a climate data source | Unverified. Whale peak months are not stated in copy. Cableway and harvest timing not yet checked. |
 
 ## Illustrative stays and activities
 
